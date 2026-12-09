@@ -73,6 +73,11 @@ input[type=range]{width:100%;accent-color:var(--amber);height:28px}
 .preview{position:absolute;left:10px;bottom:10px;max-width:calc(100% - 190px);margin:0;background:rgba(10,14,18,.82);padding:6px 10px;border-radius:8px;border:1px solid var(--line);z-index:3}
 #dock{position:absolute;left:10px;right:10px;bottom:62px;z-index:4}
 #dock:empty{display:none}
+#rotHint{display:none;position:absolute;inset:0;z-index:30;background:rgba(0,0,0,.8);color:#fff;align-items:center;justify-content:center;font-size:22px;font-weight:700;text-align:center;padding:20px}
+@media(orientation:portrait){.pvp #rotHint{display:flex}}
+.pvp #shopBtn{left:max(10px,env(safe-area-inset-left,0px));right:auto}
+.pvp #shop{left:max(10px,env(safe-area-inset-left,0px));right:auto;width:min(280px,calc(50% - 20px))}
+.pvp #dock{right:52%}
 #shopBtn{position:absolute;right:10px;bottom:10px;z-index:6;font-size:16px;padding:10px 18px;box-shadow:0 4px 16px rgba(0,0,0,.5)}
 #shop{position:absolute;right:10px;bottom:62px;z-index:5;width:min(300px,calc(100% - 20px));max-height:calc(100% - 110px);overflow:auto;background:rgba(20,27,33,.97);border:1px solid var(--amber);border-radius:12px;padding:8px;display:flex;flex-direction:column;gap:6px;transform-origin:bottom right;animation:pop .18s ease-out;box-shadow:0 8px 30px rgba(0,0,0,.6)}
 #shop .tb{width:100%}
@@ -131,6 +136,7 @@ html,body{margin:0;height:100%}</style></head><body>
       <button class="btn" id="bShopPg">Shop</button>
       <button class="btn" id="bInv">Inventar</button>
       <button class="btn" id="bFriends">Freundesliste</button>
+      <button class="btn" id="bPvp">PvP</button>
       <button class="btn" id="bEndless">Infinity-Modus</button>
       <button class="btn" id="bInfo">Infos</button>
     </div>
@@ -141,12 +147,13 @@ html,body{margin:0;height:100%}</style></head><body>
   <section id="friends" class="page" hidden></section>
   <section id="shopPg" class="page" hidden></section>
   <section id="invPg" class="page" hidden></section>
+  <section id="pvpPg" class="page" hidden></section>
   <section id="game" hidden>
     <div class="hud">
       <div class="stats"><span class="l"><small id="lbLives">Leben</small><b id="hLives"></b></span><span class="g"><small id="lbGold">Schrott</small><b id="hGold"></b></span><span><small id="lbUnits">Einheiten</small><b id="hUnits"></b></span><span><small id="hWaveL">Welle</small><b id="hWave"></b></span><span class="dia"><small id="lbDia">Diamanten</small><b id="hDia"></b></span></div>
       <div class="tools"><button class="btn main sm" id="bWave">Welle starten</button><button class="btn sm" id="bSpeed">Tempo 1×</button><button class="btn sm" id="bFs" aria-label="Vollbild">⛶</button><button class="btn sm" id="bSet">Einstellungen</button></div>
     </div>
-    <div class="stage"><canvas id="cv" width="1920" height="1152"></canvas><div id="banner"></div><div class="preview" id="preview"></div><div id="dock"></div><div id="shop" hidden></div><button class="btn main" id="shopBtn">Einheiten ▲</button></div>
+    <div class="stage"><canvas id="cv" width="1920" height="1152"></canvas><div id="banner"></div><div id="rotHint">Bitte Handy drehen</div><div class="preview" id="preview"></div><div id="dock"></div><div id="shop" hidden></div><button class="btn main" id="shopBtn">Einheiten ▲</button></div>
   </section>
   <div id="modal" class="modal" hidden><div class="box" id="box"></div></div>
 </div>
@@ -162,11 +169,18 @@ const TW={
  cannon:{n:'Kanone',d:'Langsam, stark, Flächenschaden',cost:120,range:3.6,dmg:65,rate:2.6,col:'#9aa0a6'},
  frost:{n:'Frost-Turm',d:'Verlangsamt alle Zombies in Reichweite',cost:75,range:2.9,dmg:3,rate:.9,col:'#7fe0e8'},
  mine:{n:'Recycler',d:'Liefert Schrott nach jeder Welle',cost:100,col:'#d6c04a'},
- sniper:{n:'Scharfschütze',d:'Riesige Reichweite, hoher Schaden, langsam',cost:140,range:7.2,dmg:80,rate:2.4,col:'#c7d36f',dia:30},
- flame:{n:'Flammenwerfer',d:'Kurze Reichweite, brennt alle Ziele nieder',cost:110,range:1.9,dmg:6,rate:.18,col:'#ff8a3a',dia:40},
- mortar:{n:'Mörser',d:'Sehr weit, großer Flächenschaden',cost:170,range:6,dmg:48,rate:3.4,col:'#8fa06a',dia:60},
- medic:{n:'Reparatur-Bot',d:'Heilt nach jeder Welle Leben des Dorfes',cost:130,col:'#6fe08a',dia:50},
- beacon:{n:'Signalturm',d:'Verstärkt Einheiten in der Nähe',cost:120,range:2.6,col:'#ffd05a',dia:45}
+ sniper:{n:'Scharfschütze',d:'Riesige Reichweite, hoher Schaden, langsam',cost:140,range:7.2,dmg:80,rate:2.4,col:'#c7d36f',dia:90},
+ flame:{n:'Flammenwerfer',d:'Kurze Reichweite, brennt alle Ziele nieder',cost:110,range:1.9,dmg:6,rate:.18,col:'#ff8a3a',dia:120},
+ mortar:{n:'Mörser',d:'Sehr weit, großer Flächenschaden',cost:170,range:6,dmg:48,rate:3.4,col:'#8fa06a',dia:180},
+ medic:{n:'Reparatur-Bot',d:'Heilt nach jeder Welle Leben des Dorfes',cost:130,col:'#6fe08a',dia:150},
+ beacon:{n:'Signalturm',d:'Verstärkt Einheiten in der Nähe',cost:120,range:2.6,col:'#ffd05a',dia:135},
+ gatling:{n:'Maschinengewehr',d:'Extrem schnelle Schüsse, wenig Schaden pro Treffer',cost:90,range:3.8,dmg:4.5,rate:.14,col:'#c9b27a',dia:105},
+ rocket:{n:'Raketenwerfer',d:'Schnelle Rakete mit kleinem Explosionsradius',cost:150,range:5,dmg:42,rate:1.7,col:'#e0703a',dia:165},
+ laser:{n:'Laser-Turm',d:'Strahl trifft alle Zombies in einer Linie',cost:160,range:4.6,dmg:22,rate:1.3,col:'#ff5a7a',dia:210},
+ poison:{n:'Gift-Sprüher',d:'Vergiftet Zombies, Schaden über Zeit ignoriert Panzerung',cost:100,range:3.2,dmg:9,rate:1.1,col:'#8fe04a',dia:135},
+ minelayer:{n:'Minen-Maschine',d:'Legt Minen auf den Weg, die beim Betreten explodieren',cost:130,range:3.6,dmg:70,rate:3.2,col:'#b0623a',dia:195},
+ magnet:{n:'Rückstoß-Turm',d:'Stößt Zombies auf dem Weg zurück',cost:110,range:3,dmg:2,rate:1.6,col:'#5a8ae0',dia:120},
+ drill:{n:'Bohr-Maschine',d:'Fördert nach jeder Welle viel Schrott',cost:170,col:'#c98a2a',dia:165}
 };
 const TKEYS=Object.keys(TW);
 const LOADMAX=4,STARTLOAD=['gun','blade','arc','cannon'];
@@ -182,7 +196,7 @@ const ZT={
  boss:{n:'BOSS',hp:2500,spd:.5,sz:2.4,rew:150,b:'boss',armor:12,slowRes:.5,boss:true}
 };
 const TIER=[{n:'',m:1,a:0,c:'#6e9b58'},{n:'Bronze',m:1.4,a:4,c:'#c07a3c'},{n:'Silber',m:1.9,a:9,c:'#cfd6dd'},{n:'Gold',m:2.6,a:15,c:'#f2c63c'},{n:'Diamant',m:3.6,a:25,c:'#62d6e8'}];
-const TIERSTART=[0,6,16,32,52];
+const TIERSTART=[0,6,14,28,48];
 const MAXU=20;
 const CH=[
  {n:'Dunkler Wald',deco:'fir',A:[22,38,26],B:[98,148,72],V:[128,118,106],path:'#8f7049',edge:'#5d4529',water:'#2f78a8',bank:'#7b6a48',wall:'#8e4f3c',mortar:'#5a2f22',roof:'#a3402f',house:'#c9b79a',vig:'0,8,4',va:.55,skin:'#8fb46a',cloth:'#6b5b73',spd:1,slowRes:0,gold:1,cnt:1,hp:1,wet:1},
@@ -193,9 +207,9 @@ const WAVES=[20,20,20,20,40,40,40,40,40,80];
 const LEVELS=[];
 for(let c=0;c<3;c++)for(let i=0;i<10;i++){const id=c*10+i+1;LEVELS.push({id,ch:c,loc:i+1,n:CH[c].n+' '+(i+1),waves:WAVES[i],hp:CH[c].hp*(1+.07*i),cnt:CH[c].cnt*(1+.03*i),dia:Math.round(WAVES[i]*.3*(1+(id-1)*.1))})}
 const DIFF={
- easy:{n:'Einfach',lives:100,hp:.85,gold:1.1,dia:1,start:200},
- medium:{n:'Mittel',lives:50,hp:1,gold:1,dia:1.5,start:170},
- hard:{n:'Schwer',lives:20,hp:1.1,gold:.9,dia:2.2,start:140}
+ easy:{n:'Einfach',lives:100,hp:.9,gold:1.02,dia:1,start:195},
+ medium:{n:'Mittel',lives:50,hp:1.03,gold:.97,dia:1.5,start:170},
+ hard:{n:'Schwer',lives:20,hp:1.12,gold:.9,dia:2.2,start:145}
 };
 /* ---------- Karte ---------- */
 let MAP={},PTS=[],PL=[0],PLEN=0,BLOCK=[],PATHT=[],DECOR=[],GY=408,BRIDGES=[];
@@ -319,7 +333,7 @@ function sndLocal(name,grp){
 }
 /* ---------- Spiellogik ---------- */
 let G=null;
-const hsOf=w=>1+.12*w+.008*w*w;
+const hsOf=w=>(1+.125*w+.0084*w*w)*1.05;
 function curLvl(){return G.mode==='endless'?{id:0,n:'Infinity-Modus',waves:Infinity,hp:1}:LEVELS[G.lvl-1]}
 function genWave(w,g){
  g=g||G;const L=g.mode==='endless'?{hp:CH[g.lvl].hp,cnt:CH[g.lvl].cnt}:LEVELS[g.lvl-1],D=DIFF[g.diff],r=rng(w*7919+(g.mode==='endless'?13+g.lvl:g.lvl*101));
@@ -329,9 +343,9 @@ function genWave(w,g){
  let p2=pool;if(theme==='rush')p2=pool.filter(p=>['kid','thin','runner'].includes(p[0]));if(theme==='tank')p2=pool.filter(p=>['fat','brute'].includes(p[0]));
  if(!p2.length){p2=pool;theme=null}
  const tot=p2.reduce((a,p)=>a+p[1],0);
- const n=Math.min(g.mode==='endless'?260*(g.team||1):170,Math.floor((10+w*2.2)*(L.cnt||1)*(1+.7*((g.team||1)-1))));
+ const n=Math.min(g.mode==='endless'?320*(g.team||1):210,Math.floor((11+w*2.25)*(w<=4?.78:w<=8?.9:1)*(L.cnt||1)*(1+.7*((g.team||1)-1))));
  const boss=w%20===0;let t=boss?3:0;
- const gap=Math.max(.2,.8-w*.008);
+ const gap=Math.max(.18,.76-w*.008);
  const cnt=boss?Math.ceil(n*.5):n;
  for(let i=0;i<cnt;i++){
   let k=r()*tot,ty=p2[0][0];for(const p of p2){if(k<p[1]){ty=p[0];break}k-=p[1]}
@@ -354,22 +368,26 @@ function waveSummary(w){
  return s;
 }
 function tStats(t){
- const d=TW[t.t],u=S.up[t.t]||0,l=t.l;
+ const d=TW[t.t],u=G&&G.pvp?0:(S.up[t.t]||0),l=t.l;
  const dm=(1+.1*u)*(1+.6*l);
  const st={dmg:(d.dmg||0)*dm,range:((d.range||0)+.2*l+.03*u)*T,rate:(d.rate||1)*(1-.08*l)*(1-.01*u)};
  if(t.t==='frost'){st.slow=Math.min(.7,.38+.08*l+.02*u)}
  if(t.t==='cannon'){st.splash=(1.2+.12*l)*T}
  if(t.t==='mine'){st.inc=Math.round((18+14*l)*(1+.1*u))}
  if(t.t==='mortar'){st.splash=(1.6+.12*l)*T}
+ if(t.t==='rocket'){st.splash=(1+.1*l)*T}
+ if(t.t==='magnet'){st.push=(.55+.14*l)*T}
+ if(t.t==='minelayer'){st.maxm=3+l}
+ if(t.t==='drill'){st.inc=Math.round((38+26*l)*(1+.1*u))}
  if(t.t==='medic'){st.heal=1+Math.floor((l+(u>=5?1:0))/2)}
  if(t.t==='beacon'){st.buff=1.18+.07*l+.01*u}
  const bf=t.bf||1;if(bf>1){st.dmg*=bf;st.rate/=(1+(bf-1)*.5)}
  return st;
 }
-const upCost=t=>Math.round(TW[t.t].cost*[.8,1.4,2.2,3.2][t.l]);
+const upCost=t=>Math.round(TW[t.t].cost*[.9,1.55,2.4,3.5][t.l]);
 function newGame(mode,lvl,diff,restore,net){
  loadMap(mode==='endless'?101+lvl:lvl);const D=DIFF[diff],team=net?net.team:1;
- G={mode,lvl,diff,wave:0,active:false,q:[],wt:0,z:[],tw:[],pr:[],fx:[],gold:Math.round(D.start*(1+.7*(team-1))),lives:D.lives,net:net||null,team,evq:[],tid:0,speed:1,paused:false,over:false,sel:null,build:null,time:0,dia:0,groan:2,kills:0,hover:null,banner:0,bossWave:false,epic:false,id:0,shake:0,loadout:loadout()};
+ G={mode,lvl,diff,wave:0,active:false,q:[],wt:0,z:[],tw:[],pr:[],fx:[],gold:Math.round(D.start*(1+.7*(team-1))),lives:D.lives,net:net||null,team,evq:[],tid:0,speed:1,paused:false,over:false,sel:null,build:null,time:0,dia:0,groan:2,kills:0,hover:null,banner:0,bossWave:false,epic:false,id:0,shake:0,loadout:loadout(),pvp:!!(net&&net.pvp),pvpT:0,mines:[]};
  if(restore){G.slot=restore.id||null;G.wave=restore.wave;G.gold=restore.gold;G.lives=restore.lives;G.dia=restore.dia||0;restore.towers.forEach(o=>G.tw.push({id:++G.tid,o:o.o||0,t:o.t,x:o.x,y:o.y,l:o.l,sp:o.sp,tm:o.tm||0,cd:0,ang:0,spin:0}))}
  if(!restore&&!net)saveRun();
 }
@@ -378,7 +396,7 @@ function myIdx(){if(!G||!G.tm||!NET.user)return 0;const i=G.tm.members.indexOf(N
 function ownCount(i){return G.tw.filter(t=>(t.o||0)===i).length}
 function maxU(i){return ownCap(i===undefined?myIdx():i)}
 function saveRun(){
- if(!G||G.over)return;
+ if(!G||G.over||G.pvp)return;
  const o={v:2,mode:G.mode,lvl:G.lvl,diff:G.diff,wave:G.active?G.wave-1:G.wave,gold:G.gold,lives:G.lives,dia:G.dia,towers:G.tw.map(t=>({t:t.t,x:t.x,y:t.y,l:t.l,sp:t.sp,tm:t.tm,o:t.o||0})),ts:Date.now()};
  if(G.net){
   if(G.net.role!=='host'||!G.slot||!G.tm||(!G.tw.length&&G.wave<1))return;
@@ -404,7 +422,7 @@ function startWave(){
 }
 function spawnZ(o){
  const b=ZT[o.type],ti=TIER[o.tier],hp=b.hp*o.hs*ti.m;
- const z={ty:o.type,tier:o.tier,hp,max:hp,spd:b.spd*T*(o.tier===4?1.05:1)*MAP.P.spd,d:0,x:PTS[0][0],y:PTS[0][1],a:0,slow:0,st:0,sz:b.sz,armor:(b.armor||0)+ti.a,boss:!!b.boss,fl:0,id:++G.id,ph:Math.random()*6,rew:b.rew};
+ const z={ty:o.type,tier:o.tier,hp,max:hp,spd:b.spd*T*(o.tier===4?1.05:1)*MAP.P.spd*1.04,d:0,x:PTS[0][0],y:PTS[0][1],a:0,slow:0,st:0,sz:b.sz,armor:(b.armor||0)+ti.a,boss:!!b.boss,fl:0,id:++G.id,ph:Math.random()*6,rew:b.rew};
  G.z.push(z);if(z.boss)G.epic=true;
 }
 function hurt(z,dmg,magic){
@@ -412,10 +430,10 @@ function hurt(z,dmg,magic){
  const crit=Math.random()<.08;if(crit)dmg*=2;z.hp-=dmg;z.fl=.08;if(G.fx.length<150){fxp({k:'p',x:z.x,y:z.y,vx:(Math.random()-.5)*90,vy:(Math.random()-.5)*90,life:.3,max:.3,c:magic?'#d8c4ff':'#ffe9a0',r:2});if(crit||dmg>=25)fxp({k:'txt',x:z.x+Math.random()*16-8,y:z.y-18,t:(crit?t('KRIT')+' ':'')+Math.round(dmg),life:.6,max:.6,c:crit?'#ff9a3c':'#ffffff'})}
  if(z.hp<=0&&!z.dead)killZ(z);
 }
-function fxp(o){G.fx.push(o);if(G.net&&G.net.role==='host'&&o.k!=='p'&&G.evq.length<60)G.evq.push(o)}
-function burst(x,y,c,n,sp){sp=sp||120;if(G.net&&G.net.role==='host'&&!G.noev&&G.evq.length<60)G.evq.push({k:'burst',x,y,c,n,sp});for(let i=0;i<n;i++){const a=Math.random()*6.283,v=sp*(.3+Math.random());fxp({k:'p',x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:.5+Math.random()*.3,max:.8,c,r:2+Math.random()*3})}}
+function fxp(o){G.fx.push(o);if(G.net&&(G.net.role==='host'||G.net.role==='pvp')&&o.k!=='p'&&G.evq.length<60)G.evq.push(o)}
+function burst(x,y,c,n,sp){sp=sp||120;if(G.net&&(G.net.role==='host'||G.net.role==='pvp')&&!G.noev&&G.evq.length<60)G.evq.push({k:'burst',x,y,c,n,sp});for(let i=0;i<n;i++){const a=Math.random()*6.283,v=sp*(.3+Math.random());fxp({k:'p',x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:.5+Math.random()*.3,max:.8,c,r:2+Math.random()*3})}}
 function killZ(z){
- z.dead=true;const rw=Math.round(z.rew*.8*(1+.03*G.wave)*(1+z.tier*.5)*DIFF[G.diff].gold*MAP.P.gold*(1+.45*(G.team-1)));
+ z.dead=true;const rw=Math.round(z.rew*.74*(1+.03*G.wave)*(1+z.tier*.5)*DIFF[G.diff].gold*MAP.P.gold*(1+.45*(G.team-1)));
  G.gold+=rw;G.kills++;
  fxp({k:'txt',x:z.x,y:z.y-14,t:'+'+rw,life:.8,max:.8,c:'#f2c63c'});
  burst(z.x,z.y,TIER[z.tier].c,z.boss?70:10+z.tier*3,z.boss?280:140);burst(z.x,z.y,'#f2c63c',3);if(z.boss){G.shake=1.2;fxp({k:'ring2',x:z.x,y:z.y,r:120,life:.7,max:.7,c:'255,120,80'})}
@@ -431,6 +449,7 @@ function pickTarget(t,st){
 }
 function step(dt){
  G.time+=dt;
+ if(G.pvp&&!G.over&&!G.active){G.pvpT+=dt;if(G.pvpT>=0){G.pvpT=0;startWave()}}
  if(G.banner>0)G.banner-=dt;if(G.shake>0)G.shake=Math.max(0,G.shake-dt*2.5);
  if(G.active){G.wt+=dt;while(G.q.length&&G.q[0].t<=G.wt)spawnZ(G.q.shift())}
  
@@ -445,23 +464,33 @@ function step(dt){
    else{G.lives--;snd('life','sfx');vib(120);G.shake=.8;fxp({k:'flash',life:.25,max:.25});if(G.lives<=0){G.lives=0;endGame(false,'Zu viele Zombies haben das Dorf erreicht.')}}
   }
  }
+ for(const z of G.z){if(z.psn>0&&!z.dead){z.psn-=dt;z.hp-=z.pd*dt;if(z.hp<=0)killZ(z)}}
+ for(let i=G.mines.length-1;i>=0;i--){const m=G.mines[i];let hit=false;for(const z of G.z){if(!z.dead&&Math.hypot(z.x-m.x,z.y-m.y)<18){hit=true;break}}
+  if(hit){G.mines.splice(i,1);for(const z of G.z)if(!z.dead&&Math.hypot(z.x-m.x,z.y-m.y)<=T*1.15)hurt(z,m.dmg,false);fxp({k:'boom',x:m.x,y:m.y,r:T*1.15,life:.35,max:.35});snd('boom','sfx');G.shake=Math.max(G.shake,.25)}}
  for(const t of G.tw)t.bf=1;
  for(const b of G.tw){if(b.t!=='beacon')continue;const bs=tStats(b);for(const t of G.tw){if(t===b||t.t==='beacon')continue;if(Math.hypot(t.x-b.x,t.y-b.y)<=bs.range+8)t.bf=Math.max(t.bf,bs.buff)}}
  for(const t of G.tw){
   const st=tStats(t);
   t.cd-=dt;if(t.rec>0)t.rec=Math.max(0,t.rec-dt*8);
-  if(t.t==='mine'||t.t==='medic'||t.t==='beacon')continue;
+  if(t.t==='mine'||t.t==='medic'||t.t==='beacon'||t.t==='drill')continue;
+  if(t.t==='minelayer'){if(t.cd>0)continue;t.cd=st.rate;let mc=0;for(const m of G.mines)if(m.own===t.id)mc++;if(mc>=st.maxm)continue;
+   for(let k=0;k<14;k++){const p=posAt(PLEN*(.12+.8*Math.random()));if(Math.hypot(p.x-t.x,p.y-t.y)<=st.range){G.mines.push({x:p.x,y:p.y,dmg:st.dmg,own:t.id});snd('place','sfx');break}}
+   continue}
   if(t.t==='blade'){t.spin+=dt*(t.sw>0?14:3);if(t.sw>0)t.sw-=dt}
   if(t.cd>0)continue;
   const tg=pickTarget(t,st);if(!tg)continue;
   t.ang=Math.atan2(tg.y-t.y,tg.x-t.x);t.rec=1;
-  if(t.t==='gun'||t.t==='sniper'){t.cd=st.rate;G.pr.push({k:'b',x:t.x,y:t.y,tg,dmg:st.dmg,spd:t.t==='sniper'?1300:640});snd('gun','sfx');fxp({k:'muz',x:t.x+Math.cos(t.ang)*20,y:t.y+Math.sin(t.ang)*20,life:.06,max:.06})}
+  if(t.t==='gun'||t.t==='sniper'||t.t==='gatling'){t.cd=st.rate;G.pr.push({k:'b',x:t.x,y:t.y,tg,dmg:st.dmg,spd:t.t==='sniper'?1300:t.t==='gatling'?820:640});t.sn=(t.sn||0)+1;if(t.t!=='gatling'||t.sn%3===0)snd('gun','sfx');fxp({k:'muz',x:t.x+Math.cos(t.ang)*20,y:t.y+Math.sin(t.ang)*20,life:.06,max:.06})}
   else if(t.t==='blade'){t.cd=st.rate;t.sw=.2;for(const z of G.z)if(!z.dead&&inRange(t,st,z))hurt(z,st.dmg,false);snd('blade','sfx')}
   else if(t.t==='arc'){t.cd=st.rate;const hit=[tg];let cur=tg;
    for(let i=0;i<2;i++){let nx=null,nd=1e9;for(const z of G.z){if(z.dead||hit.includes(z))continue;const dd=Math.hypot(z.x-cur.x,z.y-cur.y);if(dd<T*1.9&&dd<nd){nd=dd;nx=z}}if(!nx)break;hit.push(nx);cur=nx}
    let px=t.x,py=t.y;hit.forEach(z=>{fxp({k:'bolt',x1:px,y1:py,x2:z.x,y2:z.y,life:.15,max:.15});px=z.x;py=z.y;hurt(z,st.dmg,true)});snd('arc','sfx')}
   else if(t.t==='flame'){t.cd=st.rate;for(const z of G.z)if(!z.dead&&inRange(t,st,z))hurt(z,st.dmg,true);t.sn=(t.sn||0)+1;burst(tg.x,tg.y,'#ff9a3a',2,70);if(t.sn%4===0)snd('frost','sfx')}
-  else if(t.t==='cannon'||t.t==='mortar'){const mv=t.t==='mortar'?300:420;t.cd=st.rate;const dist=Math.hypot(tg.x-t.x,tg.y-t.y),tt=dist/mv,pp=posAt(tg.d+tg.spd*(1-tg.slow)*tt);
+  else if(t.t==='laser'){t.cd=st.rate;const dx=Math.cos(t.ang),dy=Math.sin(t.ang),L=st.range;for(const z of G.z){if(z.dead)continue;const rx=z.x-t.x,ry=z.y-t.y,pr=rx*dx+ry*dy;if(pr<0||pr>L)continue;if(Math.abs(rx*dy-ry*dx)<=z.sz*7+5)hurt(z,st.dmg,true)}
+   fxp({k:'beam',x1:t.x+dx*18,y1:t.y+dy*18,x2:t.x+dx*L,y2:t.y+dy*L,life:.14,max:.14});snd('arc','sfx')}
+  else if(t.t==='poison'){t.cd=st.rate;let any=false;for(const z of G.z){if(z.dead||!inRange(t,st,z))continue;any=true;z.psn=3;z.pd=Math.max(z.pd||0,st.dmg)}if(any){fxp({k:'ring2',x:t.x,y:t.y,r:st.range,life:.4,max:.4,c:'140,224,74'});snd('frost','sfx')}else t.cd=.2}
+  else if(t.t==='magnet'){t.cd=st.rate;let any=false;for(const z of G.z){if(z.dead||!inRange(t,st,z))continue;any=true;z.d=Math.max(0,z.d-st.push*(z.boss?.25:1));hurt(z,st.dmg,true)}if(any){fxp({k:'ring2',x:t.x,y:t.y,r:st.range,life:.35,max:.35,c:'110,160,255'});snd('frost','sfx')}else t.cd=.2}
+  else if(t.t==='cannon'||t.t==='mortar'||t.t==='rocket'){const mv=t.t==='mortar'?300:t.t==='rocket'?560:420;t.cd=st.rate;const dist=Math.hypot(tg.x-t.x,tg.y-t.y),tt=dist/mv,pp=posAt(tg.d+tg.spd*(1-tg.slow)*tt);
    G.pr.push({k:'c',x:t.x,y:t.y,tx:pp.x,ty:pp.y,dmg:st.dmg,spd:mv,sp:st.splash});snd('cannon','sfx');vib(25);fxp({k:'muz',x:t.x+Math.cos(t.ang)*26,y:t.y+Math.sin(t.ang)*26,life:.1,max:.1})}
   else if(t.t==='frost'){t.cd=st.rate;let any=false;for(const z of G.z){if(z.dead||!inRange(t,st,z))continue;any=true;const sl=st.slow*(1-Math.min(.9,(ZT[z.ty].slowRes||0)+MAP.P.slowRes));if(sl>=z.slow){z.slow=sl;z.st=1.3}hurt(z,st.dmg,true)}
    if(any){fxp({k:'ring',x:t.x,y:t.y,r:st.range,life:.35,max:.35});snd('frost','sfx')}else t.cd=.2}
@@ -488,11 +517,12 @@ function step(dt){
 function waveDone(){
  G.active=false;
  const D=DIFF[G.diff];
- let bonus=Math.round((15+2*G.wave)*D.gold*MAP.P.gold*(1+.45*(G.team-1))),mine=0;
- G.tw.forEach(t=>{if(t.t==='mine')mine+=tStats(t).inc});
+ let bonus=Math.round((14+1.8*G.wave)*D.gold*MAP.P.gold*(1+.45*(G.team-1))),mine=0;
+ G.tw.forEach(t=>{if(t.t==='mine'||t.t==='drill')mine+=tStats(t).inc});
  G.gold+=bonus+mine;
  {let heal=0;G.tw.forEach(t=>{if(t.t==='medic')heal+=tStats(t).heal});const mx=DIFF[G.diff].lives;if(heal&&G.lives<mx){const h=Math.min(heal,mx-G.lives);G.lives+=h;fxp({k:'txt',x:PTS[PTS.length-1][0]-30,y:PTS[PTS.length-1][1]-20,t:'+'+h+' ♥',c:'#7be08a',life:1.4,max:1.4});snd('coin','sfx')}}
- if(G.bossWave){const d=Math.ceil(1*D.dia);G.dia+=d;banner('Boss besiegt! +{d} Diamanten',false,{d})}
+ if(G.pvp)G.pvpT=-2;
+ if(G.bossWave){if(G.pvp){}else if(G.mode==='endless'){S.dia+=1;save();if(G.net&&G.net.role==='host')G.evq.push({k:'dia',n:1});banner('Boss besiegt! +{d} Diamanten',false,{d:1})}else{const d=Math.ceil(1*D.dia);G.dia+=d;banner('Boss besiegt! +{d} Diamanten',false,{d})}}
  else banner('Welle {n} geschafft +{g}',false,{n:G.wave,g:bonus+mine});
  snd('coin','sfx');confetti();if(G.net&&G.net.role==='host')G.evq.push({k:'confetti'});
  if(G.mode==='level'&&G.wave>=totalWaves()){endGame(true,'Das Dorf ist gerettet!');return}
@@ -501,18 +531,19 @@ function waveDone(){
 function confetti(){G.noev=1;for(let i=0;i<36;i++)burst(Math.random()*W,Math.random()*H*.7,['#f2c63c','#74c25c','#62d6e8','#e88aa8'][i%4],2,90);G.noev=0}
 function endGame(win,msg,fromNet){
  if(G.over)return;G.over=true;G.active=false;
- const D=DIFF[G.diff];let earn=G.dia,extra=null;
- if(G.mode==='level'){
+ const D=DIFF[G.diff];let earn=G.pvp?0:G.dia,extra=null;
+ if(G.pvp){earn=win?10:0}else if(G.mode==='level'){
   if(win){const L=LEVELS[G.lvl-1];const base=Math.round(L.dia*D.dia);earn+=base;extra=['Level-Belohnung: {n}',{n:base}];
    S.done[G.lvl+'-'+G.diff]=true;S.done[G.lvl]=true;if(S.unlocked<=G.lvl&&G.lvl<LEVELS.length)S.unlocked=G.lvl+1}
  }else{
   const cleared=Math.max(0,G.wave-1);const base=Math.floor(cleared/4*D.dia);earn+=base;extra=['Wellen geschafft: {n}',{n:cleared}];
   if(cleared>S.best[G.diff])S.best[G.diff]=cleared;
  }
- S.dia+=earn;if(G.net){if(G.net.role==='host'&&!fromNet)teamDel(G.slot)}else if(G.mode==='endless')dropSlot(G.slot);else S.run=null;save();
+ beaconClose();S.dia+=earn;if(G.net){if(G.net.role==='host'&&!fromNet)teamDel(G.slot)}else if(G.mode==='endless')dropSlot(G.slot);else S.run=null;save();
  snd(win?'win':'lose','sfx');vib(win?[100,50,100]:[300]);
  G.result={win,msg,earn,extra};
  if(G.net&&G.net.role==='host'&&!fromNet)netSend('end',{win,msg,wave:G.wave,dia:G.dia});
+ if(G.pvp&&!fromNet&&!win)netSend('end',{pvpWin:true});
  setTimeout(()=>showResult(),700);
 }
 function canPlace(tx,ty){
@@ -537,62 +568,114 @@ const BGP=document.createElement('canvas');BGP.width=W*2;BGP.height=H*2;
 let ROT=0;
 function fir(c,x,y,s,snow){
  c.save();c.translate(x,y);c.rotate(ROT);
- c.fillStyle='rgba(0,0,0,.35)';c.beginPath();c.ellipse(0,0,16*s,6*s,0,0,7);c.fill();
- c.fillStyle='#3a2616';c.fillRect(-3*s,-10*s,6*s,10*s);
- const cols=snow?['#27404f','#2f5063','#3a6178']:['#0f2b19','#153a21','#1c4a2a'];
- for(let i=0;i<3;i++){const by=-8*s-i*15*s,w=(24-i*5)*s;c.fillStyle=cols[i];c.beginPath();c.moveTo(0,by-24*s);c.lineTo(w,by);c.lineTo(-w,by);c.closePath();c.fill();
-  if(snow){c.fillStyle='#f2f7fb';c.beginPath();c.moveTo(0,by-24*s);c.lineTo(w*.55,by-10*s);c.lineTo(-w*.55,by-10*s);c.closePath();c.fill()}}
+ const sg=c.createRadialGradient(5*s,0,1,5*s,0,22*s);sg.addColorStop(0,'rgba(0,0,0,.5)');sg.addColorStop(1,'rgba(0,0,0,0)');c.fillStyle=sg;c.beginPath();c.ellipse(5*s,0,22*s,7*s,0,0,7);c.fill();
+ c.fillStyle=mg(c,-3*s,0,3*s,0,'#58402a','#2a1a0e');c.fillRect(-3*s,-12*s,6*s,12*s);
+ const dk=snow?['#2a4658','#31566b','#3a6580','#467597']:['#0c2416','#12301c','#1a4126','#235232'],lt=snow?['#4a7490','#5686a3','#6598b6','#78acc8']:['#1c4a2a','#245a33','#2f6e3f','#3c8650'];
+ for(let i=0;i<4;i++){const by=-8*s-i*13*s,w=(25-i*5)*s,h=22*s;
+  c.fillStyle=dk[i];c.beginPath();c.moveTo(0,by-h);c.lineTo(w,by);c.lineTo(-w,by);c.closePath();c.fill();
+  c.fillStyle=lt[i];c.beginPath();c.moveTo(0,by-h);c.lineTo(-w,by);c.lineTo(-w*.1,by);c.closePath();c.fill();
+  c.strokeStyle='rgba(0,0,0,.25)';c.lineWidth=1;c.beginPath();c.moveTo(-w,by);c.lineTo(0,by-4*s);c.lineTo(w,by);c.stroke();
+  if(snow){c.fillStyle='#f4f9fd';c.beginPath();c.moveTo(0,by-h);c.lineTo(w*.5,by-h*.45);c.lineTo(w*.15,by-h*.55);c.lineTo(-w*.2,by-h*.42);c.lineTo(-w*.5,by-h*.5);c.closePath();c.fill()}}
+ c.restore();
+}
+function bush(c,x,y,s,snow){
+ c.save();c.translate(x,y);c.rotate(ROT);
+ c.fillStyle='rgba(0,0,0,.3)';c.beginPath();c.ellipse(2*s,1*s,15*s,5*s,0,0,7);c.fill();
+ [[-8,-6,9],[7,-7,10],[0,-11,10],[-1,-4,11]].forEach((b,i)=>{const g=c.createRadialGradient((b[0]-3)*s,(b[1]-3)*s,1,b[0]*s,b[1]*s,b[2]*s);g.addColorStop(0,snow?'#d8e8f0':(i%2?'#4f9a4a':'#5aa852'));g.addColorStop(1,snow?'#7fa2b8':'#1f5a2c');c.fillStyle=g;c.beginPath();c.arc(b[0]*s,b[1]*s,b[2]*s,0,7);c.fill()});
+ if(!snow){c.fillStyle='#d8443a';[[-6,-8],[5,-10],[1,-3],[9,-5]].forEach(p=>{c.beginPath();c.arc(p[0]*s,p[1]*s,1.3*s,0,7);c.fill()})}
  c.restore();
 }
 function cactus(c,x,y,s){
  c.save();c.translate(x,y);c.rotate(ROT);
- c.fillStyle='rgba(0,0,0,.3)';c.beginPath();c.ellipse(0,0,12*s,5*s,0,0,7);c.fill();
- c.fillStyle='#3f7a3a';c.beginPath();c.roundRect(-5*s,-34*s,10*s,34*s,5*s);c.fill();
- c.beginPath();c.roundRect(-15*s,-24*s,6*s,14*s,3*s);c.fill();c.fillRect(-15*s,-14*s,12*s,5*s);
- c.beginPath();c.roundRect(9*s,-28*s,6*s,16*s,3*s);c.fill();c.fillRect(3*s,-16*s,12*s,5*s);
- c.strokeStyle='#64a85a';c.lineWidth=1.5;c.beginPath();c.moveTo(-1*s,-30*s);c.lineTo(-1*s,-4*s);c.stroke();
+ c.fillStyle='rgba(0,0,0,.32)';c.beginPath();c.ellipse(4*s,0,15*s,5*s,0,0,7);c.fill();
+ const g=mg(c,-6*s,0,6*s,0,'#5a9a4a','#2c5a2a');c.fillStyle=g;
+ c.beginPath();c.roundRect(-5*s,-36*s,10*s,36*s,5*s);c.fill();
+ c.beginPath();c.roundRect(-16*s,-26*s,6*s,16*s,3*s);c.fill();c.fillRect(-16*s,-15*s,12*s,5*s);
+ c.beginPath();c.roundRect(10*s,-30*s,6*s,18*s,3*s);c.fill();c.fillRect(4*s,-17*s,12*s,5*s);
+ c.strokeStyle='rgba(180,230,150,.55)';c.lineWidth=1.2;for(let i=-2;i<=2;i+=2){c.beginPath();c.moveTo(i*s,-34*s);c.lineTo(i*s,-3*s);c.stroke()}
+ c.fillStyle='#f4e8b0';for(let i=0;i<8;i++){c.fillRect((-4+(i%3)*4)*s,(-30+i*3.4)*s,1.2*s,1.2*s)}
+ c.fillStyle='#e0587a';c.beginPath();c.arc(0,-37*s,2.2*s,0,7);c.fill();
  c.restore();
 }
-function rock(c,x,y,s){
+function rock(c,x,y,s,snow,moss){
  c.save();c.translate(x,y);c.rotate(ROT);
- c.fillStyle='rgba(0,0,0,.3)';c.beginPath();c.ellipse(0,0,15*s,5*s,0,0,7);c.fill();
- c.fillStyle='#7d8288';c.beginPath();c.moveTo(-14*s,0);c.lineTo(-9*s,-14*s);c.lineTo(3*s,-18*s);c.lineTo(13*s,-8*s);c.lineTo(15*s,0);c.closePath();c.fill();
- c.fillStyle='#a2a8ae';c.beginPath();c.moveTo(-9*s,-14*s);c.lineTo(3*s,-18*s);c.lineTo(0,-8*s);c.closePath();c.fill();
+ c.fillStyle='rgba(0,0,0,.34)';c.beginPath();c.ellipse(4*s,1*s,17*s,5.5*s,0,0,7);c.fill();
+ c.fillStyle='#5f656b';c.beginPath();c.moveTo(-15*s,0);c.lineTo(-11*s,-12*s);c.lineTo(-3*s,-19*s);c.lineTo(8*s,-17*s);c.lineTo(15*s,-7*s);c.lineTo(16*s,0);c.closePath();c.fill();
+ c.fillStyle='#8c939a';c.beginPath();c.moveTo(-11*s,-12*s);c.lineTo(-3*s,-19*s);c.lineTo(2*s,-9*s);c.lineTo(-6*s,-2*s);c.lineTo(-15*s,0);c.closePath();c.fill();
+ c.fillStyle='#b3bac0';c.beginPath();c.moveTo(-3*s,-19*s);c.lineTo(8*s,-17*s);c.lineTo(2*s,-9*s);c.closePath();c.fill();
+ c.strokeStyle='rgba(0,0,0,.3)';c.lineWidth=1;c.beginPath();c.moveTo(2*s,-9*s);c.lineTo(6*s,-1*s);c.stroke();
+ if(moss){c.fillStyle='rgba(80,140,60,.75)';c.beginPath();c.ellipse(-6*s,-4*s,6*s,2.4*s,0,0,7);c.fill()}
+ if(snow){c.fillStyle='#f2f8fc';c.beginPath();c.moveTo(-11*s,-12*s);c.lineTo(-3*s,-19*s);c.lineTo(8*s,-17*s);c.lineTo(11*s,-12*s);c.lineTo(2*s,-14*s);c.lineTo(-5*s,-11*s);c.closePath();c.fill()}
  c.restore();
 }
+function blades(c,x,y,n,h,cols,r){for(let i=0;i<n;i++){const a=-Math.PI/2+(r()-.5)*1.3,l=h*(.6+r()*.6);c.strokeStyle=cols[Math.floor(r()*cols.length)];c.lineWidth=1.2;c.beginPath();c.moveTo(x+(r()-.5)*4,y);c.quadraticCurveTo(x+Math.cos(a)*l*.5+(r()-.5)*3,y+Math.sin(a)*l*.6,x+Math.cos(a)*l,y+Math.sin(a)*l);c.stroke()}}
 function buildBg(cvs,rot){
  ROT=rot;const c=cvs.getContext('2d'),r=rng(5),P=MAP.P,rc=MAP.rc,zA=rc>0?rc:4,ch=MAP.ch,gy=GY;
  c.setTransform(2,0,0,2,0,0);
- for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++){const j=r()*10-5,b=x<zA?P.A:x>=18?P.V:P.B;c.fillStyle='rgb('+b.map(v=>Math.round(v+j)).join(',')+')';c.fillRect(x*T,y*T,T,T)}
+ const rgb=a=>'rgb('+a.join(',')+')';
+ for(let x=0;x<COLS;x++){c.fillStyle=rgb(x<zA?P.A:x>=18?P.V:P.B);c.fillRect(x*T,0,T+1,H)}
+ const blob=(x,y,rad,col,a)=>{const g=c.createRadialGradient(x,y,0,x,y,rad);g.addColorStop(0,'rgba('+col+','+a+')');g.addColorStop(1,'rgba('+col+',0)');c.fillStyle=g;c.fillRect(x-rad,y-rad,rad*2,rad*2)};
+ const LT=['170,215,110','245,215,150','255,255,255'][ch],DK=['20,60,30','140,100,55','110,140,180'][ch];
+ for(let i=0;i<190;i++){const x=r()*18*T,y=r()*H,dark=r()<.5;blob(x,y,26+r()*60,dark?DK:LT,.1+r()*.12)}
  const bx=(zA+1)*T,bw=17*T-bx;
  if(ch===0){
-  for(let i=0;i<260;i++){const x=bx+r()*bw,y=r()*H;c.strokeStyle=r()<.5?'#7fb25a':'#4f7e3b';c.lineWidth=1.5;c.beginPath();c.moveTo(x,y);c.lineTo(x+r()*4-2,y-5-r()*4);c.stroke()}
-  for(let i=0;i<60;i++){const x=bx+r()*bw,y=r()*H;c.fillStyle=['#f2ecd0','#f0c43c','#e88aa8','#b9a0f0'][i%4];c.beginPath();c.arc(x,y,2,0,7);c.fill()}
-  for(let i=0;i<120;i++){const x=r()*zA*T,y=r()*H;c.fillStyle='rgba(60,90,60,.35)';c.beginPath();c.arc(x,y,2+r()*3,0,7);c.fill()}
+  for(let i=0;i<150;i++){blades(c,bx+r()*bw,r()*H,3+Math.floor(r()*3),8,['#8cc45e','#5e9a43','#3f7a32','#a6d572'],r)}
+  for(let i=0;i<700;i++){const x=bx+r()*bw,y=r()*H;c.strokeStyle=['#7fb25a','#4f7e3b','#9ccb6a'][i%3];c.lineWidth=1.2;c.beginPath();c.moveTo(x,y);c.lineTo(x+r()*4-2,y-4-r()*5);c.stroke()}
+  for(let i=0;i<90;i++){const x=bx+r()*bw,y=r()*H,col=['#f6f0d8','#f4c63c','#e88aa8','#b9a0f0','#ff9a6a'][i%5];c.fillStyle='#3f7a32';c.fillRect(x-.5,y,1,4);c.fillStyle=col;for(let k=0;k<5;k++){const a=k*1.2566;c.beginPath();c.arc(x+Math.cos(a)*2,y+Math.sin(a)*2-1,1.5,0,7);c.fill()}c.fillStyle='#f2c63c';c.beginPath();c.arc(x,y-1,1.1,0,7);c.fill()}
+  for(let i=0;i<30;i++){const x=bx+r()*bw,y=r()*H;c.fillStyle='rgba(120,90,50,.28)';c.beginPath();c.ellipse(x,y,10+r()*14,5+r()*6,r(),0,7);c.fill()}
+  for(let i=0;i<260;i++){const x=r()*zA*T,y=r()*H;c.fillStyle='rgba(30,60,30,'+(.2+r()*.2)+')';c.beginPath();c.arc(x,y,2+r()*4,0,7);c.fill()}
+  for(let i=0;i<60;i++){const x=r()*zA*T,y=r()*H;c.fillStyle=['#8a5a2a','#a86a30','#6a4220'][i%3];c.beginPath();c.ellipse(x,y,3,1.6,r()*3,0,7);c.fill()}
+  for(let i=0;i<40;i++){const x=r()*zA*T,y=r()*H;c.fillStyle='#d8c8a0';c.fillRect(x-.8,y,1.6,4);c.fillStyle=i%2?'#c8443a':'#d8a040';c.beginPath();c.ellipse(x,y,3.2,2,0,Math.PI,0);c.fill()}
+  for(let i=0;i<45;i++){blades(c,r()*zA*T,r()*H,7,10,['#2f6a3a','#3f8048','#245a30'],r)}
  }else if(ch===1){
-  for(let i=0;i<160;i++){const x=bx+r()*bw,y=r()*H;c.strokeStyle='rgba(150,110,60,.4)';c.lineWidth=1.5;c.beginPath();c.arc(x,y,6+r()*8,3.3,5.6);c.stroke()}
-  for(let i=0;i<70;i++){c.fillStyle=r()<.5?'#a88a5a':'#efe0b8';c.beginPath();c.arc(bx+r()*bw,r()*H,1.5+r()*1.5,0,7);c.fill()}
-  for(let i=0;i<30;i++){const x=r()*zA*T,y=r()*H;c.fillStyle='rgba(110,80,40,.25)';c.beginPath();c.ellipse(x,y,20+r()*20,8+r()*8,0,0,7);c.fill()}
+  for(let i=0;i<200;i++){const x=bx+r()*bw,y=r()*H;c.strokeStyle='rgba(130,90,40,.35)';c.lineWidth=1.3;c.beginPath();c.arc(x,y,7+r()*12,3.4,5.5);c.stroke();c.strokeStyle='rgba(255,240,200,.3)';c.beginPath();c.arc(x,y-2,7+r()*12,3.6,5.3);c.stroke()}
+  for(let i=0;i<140;i++){const x=r()*18*T,y=r()*H,rr=1.5+r()*2.4;c.fillStyle='rgba(0,0,0,.25)';c.beginPath();c.ellipse(x+1,y+1,rr,rr*.7,0,0,7);c.fill();c.fillStyle=['#a88a5a','#d8c090','#8a6a40','#c0a070'][i%4];c.beginPath();c.ellipse(x,y,rr,rr*.75,0,0,7);c.fill();c.fillStyle='rgba(255,255,255,.35)';c.fillRect(x-rr*.4,y-rr*.5,rr*.5,1)}
+  for(let i=0;i<26;i++){c.strokeStyle='rgba(80,50,20,.4)';c.lineWidth=1;let x=bx+r()*bw,y=r()*H;c.beginPath();c.moveTo(x,y);for(let k=0;k<4;k++){x+=r()*12-6;y+=5+r()*7;c.lineTo(x,y)}c.stroke()}
+  for(let i=0;i<50;i++){blades(c,bx+r()*bw,r()*H,5,9,['#9a8a44','#b09a52','#7c6c30'],r)}
+  for(let i=0;i<40;i++){const x=r()*zA*T,y=r()*H;c.fillStyle='rgba(120,80,40,.28)';c.beginPath();c.ellipse(x,y,22+r()*22,8+r()*9,0,0,7);c.fill()}
  }else{
-  for(let i=0;i<30;i++){const x=bx+r()*bw,y=r()*H;c.fillStyle='rgba(160,200,225,.35)';c.beginPath();c.ellipse(x,y,16+r()*22,7+r()*8,0,0,7);c.fill()}
-  for(let i=0;i<130;i++){c.fillStyle='rgba(255,255,255,.9)';c.fillRect(bx+r()*bw,r()*H,2,2)}
-  for(let i=0;i<30;i++){const x=r()*zA*T,y=r()*H;c.fillStyle='rgba(60,90,120,.2)';c.beginPath();c.ellipse(x,y,18+r()*18,7+r()*7,0,0,7);c.fill()}
+  for(let i=0;i<46;i++){const x=bx+r()*bw,y=r()*H,rx=14+r()*26,ry=6+r()*10;c.fillStyle='rgba(120,150,190,.28)';c.beginPath();c.ellipse(x+2,y+3,rx,ry,0,0,7);c.fill();c.fillStyle='rgba(255,255,255,.7)';c.beginPath();c.ellipse(x,y,rx,ry,0,0,7);c.fill()}
+  for(let i=0;i<10;i++){const x=bx+r()*bw,y=r()*H,rx=16+r()*22,ry=8+r()*9;const g=mg(c,x-rx,y-ry,x+rx,y+ry,'rgba(190,235,250,.75)','rgba(120,180,215,.75)');c.fillStyle=g;c.beginPath();c.ellipse(x,y,rx,ry,0,0,7);c.fill();c.strokeStyle='rgba(255,255,255,.8)';c.lineWidth=1.2;c.beginPath();c.moveTo(x-rx*.5,y-ry*.2);c.lineTo(x+rx*.2,y-ry*.5);c.stroke()}
+  for(let i=0;i<220;i++){const x=bx+r()*bw,y=r()*H;c.fillStyle='rgba(255,255,255,'+(.5+r()*.5)+')';c.fillRect(x,y,1.6,1.6)}
+  for(let i=0;i<45;i++){blades(c,bx+r()*bw,r()*H,4,7,['#9ab8c8','#b8d0dc','#7898a8'],r)}
+  for(let i=0;i<50;i++){const x=r()*zA*T,y=r()*H;c.fillStyle='rgba(60,90,120,.22)';c.beginPath();c.ellipse(x,y,18+r()*18,7+r()*7,0,0,7);c.fill()}
  }
  if(rc>=0){
   const xl=y=>rc*T+4+Math.sin(y*.035)*6,xr=y=>(rc+1)*T-4+Math.sin(y*.035+1)*6;
-  c.fillStyle=P.bank;c.beginPath();for(let y=0;y<=H;y+=8)c.lineTo(xl(y)-5,y);for(let y=H;y>=0;y-=8)c.lineTo(xr(y)+5,y);c.fill();
-  c.fillStyle=P.water;c.beginPath();for(let y=0;y<=H;y+=8)c.lineTo(xl(y),y);for(let y=H;y>=0;y-=8)c.lineTo(xr(y),y);c.fill();
+  const shape=(o)=>{c.beginPath();for(let y=0;y<=H;y+=8)c.lineTo(xl(y)-o,y);for(let y=H;y>=0;y-=8)c.lineTo(xr(y)+o,y);c.closePath()};
+  shape(9);c.fillStyle='rgba(0,0,0,.18)';c.fill();
+  shape(6);c.fillStyle=P.bank;c.fill();
+  shape(0);c.fillStyle=P.water;c.fill();
+  c.save();shape(0);c.clip();
+  const wg=c.createLinearGradient(rc*T,0,(rc+1)*T,0);wg.addColorStop(0,'rgba(0,0,0,.28)');wg.addColorStop(.5,'rgba(255,255,255,.12)');wg.addColorStop(1,'rgba(0,0,0,.28)');c.fillStyle=wg;c.fillRect(rc*T-10,0,T+20,H);
+  for(let i=0;i<70;i++){const y=r()*H,x=rc*T+6+r()*36;c.strokeStyle='rgba(255,255,255,'+(.12+r()*.2)+')';c.lineWidth=1.2;c.beginPath();c.moveTo(x,y);c.quadraticCurveTo(x+6,y+3,x+14,y);c.stroke()}
+  c.strokeStyle='rgba(255,255,255,.5)';c.lineWidth=2.2;c.beginPath();for(let y=0;y<=H;y+=6){const x=xl(y)+1.5+Math.sin(y*.2)*1.2;y?c.lineTo(x,y):c.moveTo(x,y)}c.stroke();
+  c.beginPath();for(let y=0;y<=H;y+=6){const x=xr(y)-1.5+Math.sin(y*.2+2)*1.2;y?c.lineTo(x,y):c.moveTo(x,y)}c.stroke();
+  c.restore();
   if(ch===2){c.strokeStyle='rgba(255,255,255,.75)';c.lineWidth=1.2;for(let i=0;i<16;i++){const y=r()*H,x=rc*T+10+r()*28;c.beginPath();c.moveTo(x,y);c.lineTo(x+r()*14-7,y+14);c.lineTo(x+r()*14-7,y+30);c.stroke()}}
   if(ch===1){for(let i=0;i<50;i++){c.fillStyle=r()<.5?'#8a7248':'#5a4830';c.beginPath();c.arc(rc*T+8+r()*30,r()*H,1.5+r()*2,0,7);c.fill()}}
+  if(ch===0){for(let i=0;i<26;i++){const y=r()*H,x=r()<.5?xl(y)-6:xr(y)+6;c.strokeStyle='#3f7a32';c.lineWidth=1.4;for(let k=0;k<4;k++){c.beginPath();c.moveTo(x+k*2-3,y);c.lineTo(x+k*2-3+(r()-.5)*4,y-9-r()*6);c.stroke()}c.fillStyle='#6a4a2a';c.fillRect(x-1,y-13,2.4,5)}
+   for(let i=0;i<14;i++){const y=r()*H,x=rc*T+12+r()*24;c.fillStyle='#3f8a45';c.beginPath();c.arc(x,y,4,.3,6);c.lineTo(x,y);c.fill();c.fillStyle='#f4a0c0';c.beginPath();c.arc(x+1,y-1,1.4,0,7);c.fill()}}
  }
- c.lineJoin='round';c.lineCap='round';c.beginPath();PTS.forEach((p,i)=>i?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]));
- c.strokeStyle=P.edge;c.lineWidth=44;c.stroke();c.strokeStyle=P.path;c.lineWidth=36;c.stroke();
- for(let i=0;i<220;i++){const d=r()*PLEN,p=posAt(d);c.fillStyle=r()<.5?'rgba(255,255,255,.18)':'rgba(0,0,0,.2)';c.fillRect(p.x+r()*28-14,p.y+r()*28-14,2,2)}
- BRIDGES.forEach(by0=>{const by=(by0+.5)*T;c.fillStyle='#4a331d';c.fillRect(rc*T-8,by-26,T+16,52);
-  for(let x=rc*T-6;x<(rc+1)*T+6;x+=7){c.fillStyle=(x/7|0)%2?'#9a7447':'#8a6740';c.fillRect(x,by-22,6,44)}
-  c.fillStyle='#3a2715';c.fillRect(rc*T-8,by-27,T+16,5);c.fillRect(rc*T-8,by+22,T+16,5)});
- DECOR.forEach(d=>{const px=(d.x+.5)*T+d.o[0],py=(d.y+.92)*T+d.o[1];
-  if(d.k==='fir')fir(c,px,py,d.s,false);else if(d.k==='snowfir')fir(c,px,py,d.s,true);else if(d.k==='cactus')cactus(c,px,py,d.s);else rock(c,px,py,d.s)});
+ c.lineJoin='round';c.lineCap='round';
+ const trace=()=>{c.beginPath();PTS.forEach((p,i)=>i?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]))};
+ c.save();c.translate(2,3);trace();c.strokeStyle='rgba(0,0,0,.25)';c.lineWidth=46;c.stroke();c.restore();
+ trace();c.strokeStyle=P.edge;c.lineWidth=45;c.stroke();c.strokeStyle=P.path;c.lineWidth=37;c.stroke();
+ trace();c.strokeStyle='rgba(255,255,255,.07)';c.lineWidth=24;c.stroke();
+ for(let i=0;i<120;i++){const d=r()*PLEN,p=posAt(d);blob(p.x+r()*20-10,p.y+r()*20-10,10+r()*14,r()<.5?'255,255,255':'0,0,0',.07+r()*.07)}
+ for(let d=0;d<PLEN;d+=5){const p=posAt(d);[-8,8].forEach(sd=>{c.fillStyle='rgba(0,0,0,.13)';c.beginPath();c.arc(p.x-Math.sin(p.a)*sd,p.y+Math.cos(p.a)*sd,1.3,0,7);c.fill()})}
+ for(let i=0;i<420;i++){const d=r()*PLEN,p=posAt(d),px=p.x+r()*30-15,py=p.y+r()*30-15,rr=.8+r()*1.8;c.fillStyle='rgba(0,0,0,.22)';c.beginPath();c.ellipse(px+.7,py+.7,rr,rr*.75,0,0,7);c.fill();c.fillStyle=['#a89a86','#8a7d6b','#c4b49a','#6f6556'][i%4];c.beginPath();c.ellipse(px,py,rr,rr*.75,0,0,7);c.fill()}
+ const eg=[['#7fb25a','#4f7e3b','#9ccb6a'],['#b09a52','#8a7a40','#c8b468'],['#a8c4d4','#c4dae6','#8aa8bc']][ch];
+ for(let d=4;d<PLEN-4;d+=8){const p=posAt(d),sd=r()<.5?-1:1,o=21+r()*3;blades(c,p.x-Math.sin(p.a)*sd*o,p.y+Math.cos(p.a)*sd*o,3,5+r()*4,eg,r)}
+ BRIDGES.forEach(by0=>{const by=(by0+.5)*T;
+  c.fillStyle='rgba(0,0,0,.3)';c.fillRect(rc*T-6,by-22,T+16,56);
+  c.fillStyle='#3a2715';c.fillRect(rc*T-8,by-26,T+16,52);
+  for(let x=rc*T-6;x<(rc+1)*T+6;x+=7){c.fillStyle=(x/7|0)%2?'#a07a4a':'#8e6c42';c.fillRect(x,by-22,6,44);c.fillStyle='rgba(255,255,255,.12)';c.fillRect(x,by-22,6,1.5);c.fillStyle='rgba(0,0,0,.25)';c.fillRect(x+5,by-22,1,44)}
+  c.fillStyle='#2a1a0c';c.fillRect(rc*T-8,by-27,T+16,5);c.fillRect(rc*T-8,by+22,T+16,5);
+  c.fillStyle='#6a4a2a';for(let x=rc*T-4;x<(rc+1)*T+8;x+=16){c.fillRect(x,by-29,4,9);c.fillRect(x,by+21,4,9)}});
+ DECOR.forEach(d=>{const px=(d.x+.5)*T+d.o[0],py=(d.y+.92)*T+d.o[1],hh=(d.x*7+d.y*13)%5;
+  if(d.k==='fir')fir(c,px,py,d.s*.95,false);else if(d.k==='snowfir')fir(c,px,py,d.s*.95,true);else if(d.k==='cactus')cactus(c,px,py,d.s);
+  else if(ch===0&&hh<2)bush(c,px,py,d.s,false);else if(ch===2&&hh<2)bush(c,px,py,d.s*.9,true);else rock(c,px,py,d.s,ch===2,ch===0&&hh===2)});
  const gr=c.createLinearGradient(0,0,zA*T,0);gr.addColorStop(0,'rgba('+P.vig+','+P.va+')');gr.addColorStop(1,'rgba('+P.vig+',0)');c.fillStyle=gr;c.fillRect(0,0,zA*T,H);
  /* Dorf */
  const wx=18*T;
@@ -694,6 +777,46 @@ function drawTower(c,k,x,y,ang,spin,l,s){
   c.fillStyle='#e9f3ec';c.beginPath();c.roundRect(-11,-11,22,22,5);c.fill();
   c.fillStyle='#2fb866';c.fillRect(-3.5,-9,7,18);c.fillRect(-9,-3.5,18,7);
   c.save();c.rotate(spin*3);c.strokeStyle='#9be7b4';c.lineWidth=2;c.beginPath();c.moveTo(-17,0);c.lineTo(17,0);c.moveTo(0,-17);c.lineTo(0,17);c.stroke();c.restore();
+ }else if(k==='gatling'){
+  c.rotate(ang);
+  c.fillStyle='#6a5a3a';c.beginPath();c.roundRect(-13,-9,14,18,3);c.fill();c.fillStyle='#c9b27a';c.fillRect(-11,-7,4,14);
+  c.save();c.rotate(spin*9);for(let i=0;i<4;i++){c.rotate(1.5708);c.fillStyle=mg(c,0,-1,0,5,'#d8dde2','#6a737b');c.fillRect(2,-1.6,22,3.2);c.fillStyle='#14171a';c.fillRect(22,-1.6,3,3.2)}c.restore();
+  c.fillStyle=mg(c,-7,-7,7,7,'#b9c2c9','#4a545c');c.beginPath();c.arc(1,0,6,0,7);c.fill();c.fillStyle='#f2c63c';c.beginPath();c.arc(1,0,2.2,0,7);c.fill();
+ }else if(k==='rocket'){
+  c.rotate(ang);
+  c.fillStyle='#4a4f3a';c.beginPath();c.roundRect(-12,-12,22,24,4);c.fill();
+  [-6,6].forEach(y=>{c.fillStyle=mg(c,0,y-4,0,y+4,'#e8e0d0','#8a8272');c.fillRect(-4,y-4,24,8);c.fillStyle='#d8442a';c.beginPath();c.moveTo(20,y-4);c.lineTo(27,y);c.lineTo(20,y+4);c.closePath();c.fill();c.fillStyle='#2a2e30';c.fillRect(-4,y-4,3,8)});
+  c.fillStyle='#c9a24a';c.fillRect(-12,-3,4,6);
+ }else if(k==='laser'){
+  const pu=.55+.45*Math.sin(spin*7);c.rotate(ang);
+  c.fillStyle='#2a2e3a';c.beginPath();c.roundRect(-13,-10,16,20,4);c.fill();
+  c.fillStyle=mg(c,0,-5,0,5,'#e0e6ee','#6a7380');c.fillRect(0,-4,20,8);c.fillStyle='#ff5a7a';c.fillRect(8,-1.2,14,2.4);
+  c.fillStyle='#1a1d24';c.beginPath();c.arc(24,0,4.5,0,7);c.fill();
+  const g=c.createRadialGradient(24,0,0,24,0,9);g.addColorStop(0,'rgba(255,200,215,'+pu+')');g.addColorStop(1,'rgba(255,60,100,0)');c.fillStyle=g;c.beginPath();c.arc(24,0,9,0,7);c.fill();
+  c.fillStyle='#ff5a7a';c.beginPath();c.arc(-4,0,4,0,7);c.fill();
+ }else if(k==='poison'){
+  const pu=.5+.5*Math.sin(spin*3);
+  const g=c.createRadialGradient(0,0,2,0,0,17);g.addColorStop(0,'rgba(150,240,80,'+(.4+pu*.3)+')');g.addColorStop(1,'rgba(100,200,60,0)');c.fillStyle=g;c.beginPath();c.arc(0,0,17,0,7);c.fill();
+  c.fillStyle=mg(c,-9,-9,9,9,'#7a8a4a','#3a4a22');c.beginPath();c.arc(0,0,11,0,7);c.fill();
+  c.fillStyle='rgba(170,255,90,.85)';c.beginPath();c.arc(-3,-2,4,0,7);c.arc(4,3,3,0,7);c.arc(3,-5,2,0,7);c.fill();
+  c.fillStyle='#d9ffb0';c.beginPath();c.arc(-4,-3,1.3,0,7);c.fill();
+  c.strokeStyle='#2a3418';c.lineWidth=2.4;c.beginPath();c.arc(0,0,11,0,7);c.stroke();
+ }else if(k==='minelayer'){
+  c.rotate(ang);
+  c.fillStyle='#4a3a30';c.beginPath();c.roundRect(-14,-11,28,22,4);c.fill();
+  c.fillStyle='#7a5a3a';c.fillRect(-12,-9,12,18);c.fillStyle='#b0623a';c.fillRect(-10,-7,3,14);
+  c.fillStyle='#2a2e30';c.beginPath();c.roundRect(2,-6,14,12,3);c.fill();
+  c.fillStyle='#3a3f44';c.beginPath();c.arc(20,0,6,0,7);c.fill();c.strokeStyle='#8a929a';c.lineWidth=1.5;c.stroke();c.fillStyle=(Math.floor(spin*3)%2)?'#ff4a2a':'#7a1c10';c.beginPath();c.arc(20,0,2.2,0,7);c.fill();
+ }else if(k==='magnet'){
+  const pu=.5+.5*Math.sin(spin*4);
+  c.strokeStyle='rgba(110,160,255,'+(.25+pu*.4)+')';c.lineWidth=2;c.beginPath();c.arc(0,0,14+pu*3,0,7);c.stroke();
+  c.lineWidth=7;c.lineCap='butt';c.strokeStyle='#c8343a';c.beginPath();c.arc(0,2,9,Math.PI,Math.PI*1.5);c.stroke();c.strokeStyle='#3a6ad8';c.beginPath();c.arc(0,2,9,Math.PI*1.5,Math.PI*2);c.stroke();
+  c.strokeStyle='#d8dde2';c.beginPath();c.moveTo(-9,2);c.lineTo(-9,11);c.moveTo(9,2);c.lineTo(9,11);c.stroke();
+  c.fillStyle='#e8f0ff';c.fillRect(-12,9,6,3);c.fillRect(6,9,6,3);
+ }else if(k==='drill'){
+  c.fillStyle='#3a3226';c.beginPath();c.roundRect(-13,-13,26,26,5);c.fill();
+  c.save();c.rotate(spin*5);c.fillStyle=mg(c,-4,-14,4,14,'#e8d9a0','#8a6a2a');c.beginPath();c.moveTo(0,-15);c.lineTo(6,0);c.lineTo(0,15);c.lineTo(-6,0);c.closePath();c.fill();c.strokeStyle='#5a4418';c.lineWidth=1.3;for(let i=-9;i<=9;i+=6){c.beginPath();c.moveTo(-5,i);c.lineTo(5,i+3);c.stroke()}c.restore();
+  c.fillStyle='#c98a2a';c.beginPath();c.arc(0,0,4,0,7);c.fill();c.fillStyle='#fff0b0';c.beginPath();c.arc(-1,-1,1.3,0,7);c.fill();
  }else if(k==='beacon'){
   const pu=(spin*1.3)%1;
   c.strokeStyle='rgba(255,208,90,'+(1-pu)*.8+')';c.lineWidth=2;c.beginPath();c.arc(0,0,6+pu*13,0,7);c.stroke();
@@ -705,29 +828,76 @@ function drawTower(c,k,x,y,ang,spin,l,s){
  if(l>=0){c.save();c.translate(x,y);if(s)c.scale(s,s);c.fillStyle=lc;for(let i=0;i<=l;i++)c.fillRect(-16+i*7,14.5,5,3);c.restore()}
 }
 
+const ZCLOTH=[null,'#5b6a4a','#6c4a44','#47586e','#6a6040'];
 function drawZ(c,z,time){
- const s=13*z.sz,b=ZT[z.ty].b,ti=TIER[z.tier],wf={norm:1,kid:1,thin:.6,fat:1.35,brute:1.2,boss:1.15}[b];
- c.fillStyle='rgba(0,0,0,.3)';c.beginPath();c.ellipse(z.x,z.y+s*.7,s*.9,s*.4,0,0,7);c.fill();
+ const s=13*z.sz,b=ZT[z.ty].b,ti=TIER[z.tier],wf={norm:1,kid:1,thin:.62,fat:1.35,brute:1.2,boss:1.15}[b];
+ const v=(z.ph*977)%1,fl=z.fl>0,boss=b==='boss';
+ c.fillStyle='rgba(0,0,0,.34)';c.beginPath();c.ellipse(z.x+s*.12,z.y+s*.78,s*1.0,s*.44,0,0,7);c.fill();
  c.save();c.translate(z.x,z.y);c.rotate(z.a);
- const bob=Math.sin(time*(z.spd/T)*6+z.ph),fl=z.fl>0;
- c.fillStyle='#2e271f';[-1,1].forEach(sd=>{c.beginPath();c.ellipse(-s*.1+bob*sd*s*.4,sd*s*.35*wf,s*.3,s*.2,0,0,7);c.fill()});
- const skin=b==='boss'?'#8b4a4a':MAP.P.skin;
- c.fillStyle=skin;[-1,1].forEach(sd=>{const sw=Math.sin(time*3+z.ph+sd)*s*.12;c.save();c.translate(s*.3,sd*s*.62*wf);c.rotate(sw*.05*sd);c.fillRect(0,-s*.11*(b==='brute'?1.6:1),s*.9,s*.22*(b==='brute'?1.6:1));if(b==='brute'){c.beginPath();c.arc(s*.9,0,s*.24,0,7);c.fill()}c.restore()});
- c.fillStyle=fl?'#fff':(z.tier>0?ti.c:MAP.P.cloth);c.beginPath();c.ellipse(0,0,s*.62,s*.78*wf,0,0,7);c.fill();
- if(z.tier>0&&!fl){c.fillStyle='rgba(255,255,255,.45)';c.beginPath();c.ellipse(-s*.1,-s*.2*wf,s*.2,s*.35*wf,0,0,7);c.fill();c.strokeStyle='rgba(0,0,0,.35)';c.lineWidth=1;c.stroke()}
- if(b==='fat'&&!fl){c.fillStyle='rgba(255,255,255,.12)';c.beginPath();c.ellipse(s*.15,0,s*.4,s*.8,0,0,7);c.fill()}
- c.fillStyle=fl?'#fff':skin;c.beginPath();c.arc(s*.5,0,s*.4,0,7);c.fill();
- if(z.tier>0&&!fl){c.fillStyle=ti.c;c.beginPath();c.arc(s*.45,0,s*.4,Math.PI*.55,Math.PI*1.45,true);c.lineTo(s*.45,0);c.fill();c.strokeStyle='rgba(0,0,0,.4)';c.lineWidth=1;c.stroke()}
- c.fillStyle=b==='boss'?'#ff3b2a':'#d84a3a';c.beginPath();c.arc(s*.8,-s*.15,s*.07+.4,0,7);c.arc(s*.8,s*.15,s*.07+.4,0,7);c.fill();
- if(b==='boss'){c.fillStyle='#e8dcc0';[-1,1].forEach(sd=>{c.beginPath();c.moveTo(s*.4,sd*s*.3);c.lineTo(s*.2,sd*s*.85);c.lineTo(s*.65,sd*s*.45);c.fill()})}
+ const w=time*(z.spd/T)*6+z.ph,bob=Math.sin(w);
+ const skin=fl?'#ffffff':boss?'#7d3f3f':MAP.P.skin,cloth=fl?'#ffffff':(ZCLOTH[1+Math.floor(v*4)%4]&&v>.35?ZCLOTH[1+Math.floor(v*4)%4]:MAP.P.cloth);
+ const dark='rgba(0,0,0,.28)';
+ /* Beine */
+ [-1,1].forEach(sd=>{const sw=bob*sd*s*.42;c.fillStyle=fl?'#fff':'#3a342c';c.beginPath();c.ellipse(-s*.1+sw,sd*s*.34*wf,s*.46,s*.2,0,0,7);c.fill();c.fillStyle='#17130f';c.beginPath();c.ellipse(s*.2+sw,sd*s*.34*wf,s*.2,s*.18,0,0,7);c.fill()});
+ /* Arme nach vorn gestreckt */
+ [-1,1].forEach(sd=>{const sw=Math.sin(time*3+z.ph+sd*1.7)*s*.12,sx=s*.12,sy=sd*s*.6*wf,ex=s*(b==='brute'?.95:.85),ey=sd*s*(.34+(b==='fat'?.1:0))+sw;
+  c.lineCap='round';c.strokeStyle=fl?'#fff':cloth;c.lineWidth=s*(b==='brute'?.42:.3);c.beginPath();c.moveTo(sx,sy);c.lineTo(sx+s*.34,sy*.8+ey*.2);c.stroke();
+  c.strokeStyle=skin;c.lineWidth=s*(b==='brute'?.34:.22);c.beginPath();c.moveTo(sx+s*.3,sy*.8+ey*.2);c.lineTo(ex,ey);c.stroke();
+  c.fillStyle=skin;c.beginPath();c.arc(ex+s*.1,ey,s*(b==='brute'?.22:.14),0,7);c.fill();
+  if(!fl){c.fillStyle='rgba(120,20,20,.55)';c.beginPath();c.arc(ex+s*.12,ey,s*.07,0,7);c.fill()}});
+ /* Rumpf */
+ c.fillStyle=cloth;c.beginPath();c.ellipse(0,0,s*.64,s*.8*wf,0,0,7);c.fill();
+ if(!fl){
+  c.fillStyle=dark;c.beginPath();c.ellipse(-s*.15,s*.1*wf,s*.4,s*.5*wf,0,0,7);c.fill();
+  c.fillStyle=skin;c.beginPath();c.ellipse(-s*.2,-s*.38*wf,s*.2,s*.14,.4,0,7);c.fill();
+  c.fillStyle='rgba(110,18,18,.7)';c.beginPath();c.ellipse(s*.05,s*.3*wf,s*.2,s*.12,-.3,0,7);c.fill();c.beginPath();c.ellipse(-s*.3,s*.15*wf,s*.09,s*.07,0,0,7);c.fill();
+  c.strokeStyle='rgba(0,0,0,.4)';c.lineWidth=1;c.beginPath();c.moveTo(-s*.45,s*.05);c.lineTo(s*.35,s*.08);c.stroke();
+  if(b==='fat'){c.fillStyle='rgba(255,255,255,.1)';c.beginPath();c.ellipse(s*.2,0,s*.4,s*.85,0,0,7);c.fill()}
+  if(b==='brute'){c.fillStyle='rgba(0,0,0,.2)';c.beginPath();c.ellipse(s*.05,0,s*.2,s*.9,0,0,7);c.fill()}
+ }
+ /* Panzerung nach Stufe */
+ if(z.tier>0&&!fl){
+  c.fillStyle=ti.c;[-1,1].forEach(sd=>{c.beginPath();c.ellipse(s*.12,sd*s*.62*wf,s*.3,s*.22,0,0,7);c.fill()});
+  c.beginPath();c.ellipse(-s*.05,0,s*.34,s*.5*wf,0,0,7);c.fill();c.strokeStyle='rgba(0,0,0,.45)';c.lineWidth=1.2;c.stroke();
+  c.fillStyle='rgba(255,255,255,.5)';c.beginPath();c.ellipse(-s*.12,-s*.14*wf,s*.1,s*.2*wf,0,0,7);c.fill();
+ }
+ /* Kopf */
+ const hx=s*.52;c.fillStyle=skin;c.beginPath();c.arc(hx,0,s*.4,0,7);c.fill();
+ if(!fl){
+  c.fillStyle='rgba(0,0,0,.18)';c.beginPath();c.arc(hx-s*.1,0,s*.38,Math.PI*.6,Math.PI*1.4);c.fill();
+  c.fillStyle=['#2a2018','#4a3a28','#6a6a6a','#1a1a1a'][Math.floor(v*7)%4];c.beginPath();c.arc(hx-s*.05,0,s*.4,Math.PI*.5,Math.PI*1.5);c.lineTo(hx-s*.05,0);c.fill();
+  c.fillStyle=skin;[-1,1].forEach(sd=>{c.beginPath();c.arc(hx-s*.02,sd*s*.4,s*.09,0,7);c.fill()});
+  c.fillStyle='rgba(120,10,10,.85)';c.beginPath();c.ellipse(hx+s*.12,-s*.26,s*.14,s*.08,.5,0,7);c.fill();
+  c.fillStyle='#160a08';c.beginPath();c.ellipse(hx+s*.34,0,s*.07,s*.15,0,0,7);c.fill();
+  const ec=boss?'#ff3b2a':(z.tier>=3?'#ffe27a':'#e8d850');
+  c.fillStyle=ec;c.globalAlpha=.3;[-1,1].forEach(sd=>{c.beginPath();c.arc(hx+s*.24,sd*s*.16,s*.15,0,7);c.fill()});c.globalAlpha=1;
+  c.fillStyle=ec;[-1,1].forEach(sd=>{c.beginPath();c.arc(hx+s*.25,sd*s*.16,s*.065+.35,0,7);c.fill()});
+ }
+ if(z.tier>0&&!fl){c.fillStyle=ti.c;c.beginPath();c.arc(hx-s*.05,0,s*.42,Math.PI*.55,Math.PI*1.45,true);c.lineTo(hx-s*.05,0);c.fill();c.strokeStyle='rgba(0,0,0,.45)';c.lineWidth=1.1;c.stroke();c.fillStyle='rgba(255,255,255,.45)';c.beginPath();c.arc(hx-s*.12,-s*.18,s*.1,0,7);c.fill()}
+ if(boss){c.fillStyle='#e8dcc0';[-1,1].forEach(sd=>{c.beginPath();c.moveTo(hx-s*.05,sd*s*.3);c.lineTo(hx-s*.3,sd*s*.95);c.lineTo(hx+s*.2,sd*s*.45);c.closePath();c.fill()});
+  c.fillStyle='#3a1a1a';for(let i=-2;i<=2;i++){c.beginPath();c.moveTo(-s*.5,i*s*.3);c.lineTo(-s*.9,i*s*.3-s*.1);c.lineTo(-s*.5,i*s*.3+s*.14);c.closePath();c.fill()}}
  c.restore();
  if(z.tier===4){const a=(time*3+z.id)%1;c.fillStyle='rgba(255,255,255,'+(1-a)+')';c.fillRect(z.x-s+a*s*2-1,z.y-s*.6,2,2)}
+ if(boss){c.fillStyle='rgba(255,40,20,'+(.08+.05*Math.sin(time*5))+')';c.beginPath();c.arc(z.x,z.y,s*1.7,0,7);c.fill()}
  if(z.slow>0){c.strokeStyle='rgba(127,224,232,.8)';c.lineWidth=2;c.beginPath();c.arc(z.x,z.y,s*.95,0,7);c.stroke()}
  const bw=Math.max(22,s*2),by=-s-9;c.save();c.translate(z.x,z.y);if(PORT)c.rotate(-Math.PI/2);c.fillStyle='rgba(0,0,0,.65)';c.fillRect(-bw/2-1,by-1,bw+2,5);c.fillStyle=z.boss?'#d0503f':'#74c25c';c.fillRect(-bw/2,by,bw*Math.max(0,z.hp/z.max),3);c.restore();
 }
 const cv=$('cv');
 function render(){
- const c=cv.getContext('2d');if(PORT)c.setTransform(0,2,-2,0,2*H,0);else c.setTransform(2,0,0,2,0,0);if(G.shake>0)c.translate((Math.random()-.5)*G.shake*14,(Math.random()-.5)*G.shake*14);c.drawImage(PORT?BGP:BG,0,0,W,H);
+ const c=cv.getContext('2d');
+ if(G.pvp&&O){
+  c.setTransform(2,0,0,2,0,0);c.fillStyle='#05080a';c.fillRect(0,0,PW,H);
+  c.save();c.beginPath();c.rect(0,0,W,H);c.clip();renderWorld(c);c.restore();
+  const g0=G;G=O;c.save();c.translate(W+16,0);c.beginPath();c.rect(0,0,W,H);c.clip();renderWorld(c);
+  c.fillStyle='rgba(0,0,0,.55)';c.fillRect(0,0,W,26);c.fillStyle='#fff';c.font='bold 15px Inter,sans-serif';c.textAlign='left';c.fillText(oppName+'   ♥ '+O.lives+'   '+t('Welle')+' '+O.wave+'   ◆ '+Math.floor(O.gold),8,18);
+  c.restore();G=g0;
+  c.save();c.fillStyle='rgba(0,0,0,.55)';c.fillRect(0,0,W,26);c.restore();
+  c.fillStyle='#fff';c.font='bold 15px Inter,sans-serif';c.textAlign='left';c.fillText(t('Du')+'   ♥ '+G.lives+'   '+t('Welle')+' '+G.wave,8,18);
+  c.fillStyle='#f2c63c';c.fillRect(W,0,16,H);
+  return}
+ if(PORT)c.setTransform(0,2,-2,0,2*H,0);else c.setTransform(2,0,0,2,0,0);renderWorld(c)}
+function renderWorld(c){
+ if(G.shake>0)c.translate((Math.random()-.5)*G.shake*14,(Math.random()-.5)*G.shake*14);c.drawImage(PORT?BGP:BG,0,0,W,H);
  const tm=G.time;
  c.strokeStyle='rgba(190,230,255,.22)';c.lineWidth=1.5;
  if(MAP.rc>=0&&MAP.P.wet)for(let i=0;i<14;i++){const y=((i*47+tm*26)%H),x=MAP.rc*T+10+((i*13)%24);c.beginPath();c.moveTo(x,y);c.lineTo(x+10,y+3);c.stroke()}
@@ -737,12 +907,14 @@ function render(){
   c.fillStyle=ok?'rgba(255,255,255,.28)':'rgba(220,60,50,.35)';c.fillRect(hv[0]*T,hv[1]*T,T,T);
   if(rg){c.strokeStyle=ok?'rgba(255,255,255,.6)':'rgba(220,60,50,.6)';c.lineWidth=2;c.beginPath();c.arc(x,y,(rg+(S.up[G.build]||0)*.03)*T,0,7);c.stroke()}
  }
- if(sel){const st=tStats(sel);c.fillStyle='rgba(255,255,255,.1)';c.strokeStyle='rgba(255,230,150,.85)';c.lineWidth=2;if(sel.t!=='mine'){c.beginPath();c.arc(sel.x,sel.y,st.range,0,7);c.fill();c.stroke()}c.strokeRect(sel.x-21,sel.y-21,42,42)}
- for(const t of G.tw){const k=Math.min(1,(G.time-(t.born||-9))/.3);let sc=1+(t.rec||0)*.1;if(k<1)sc*=1+2.7*Math.pow(k-1,3)+1.7*Math.pow(k-1,2);drawTower(c,t.t,t.x,t.y,t.ang,(t.t==='mine'||t.t==='arc'||t.t==='frost'||t.t==='flame'||t.t==='medic'||t.t==='beacon')?G.time*(t.t==='mine'?.8:1):t.spin,t.l,sc)}
+ if(sel){const st=tStats(sel);c.fillStyle='rgba(255,255,255,.1)';c.strokeStyle='rgba(255,230,150,.85)';c.lineWidth=2;if(sel.t!=='mine'&&sel.t!=='drill'){c.beginPath();c.arc(sel.x,sel.y,st.range,0,7);c.fill();c.stroke()}c.strokeRect(sel.x-21,sel.y-21,42,42)}
+ for(const m of (G.mines||[])){c.fillStyle='rgba(0,0,0,.35)';c.beginPath();c.ellipse(m.x+1,m.y+2,8,5,0,0,7);c.fill();c.fillStyle='#3a3f44';c.beginPath();c.arc(m.x,m.y,7,0,7);c.fill();c.strokeStyle='#8a929a';c.lineWidth=1.5;c.stroke();c.fillStyle=(Math.floor(G.time*3)%2)?'#ff4a2a':'#7a1c10';c.beginPath();c.arc(m.x,m.y,2.6,0,7);c.fill()}
+ for(const t of G.tw){const k=Math.min(1,(G.time-(t.born||-9))/.3);let sc=1+(t.rec||0)*.1;if(k<1)sc*=1+2.7*Math.pow(k-1,3)+1.7*Math.pow(k-1,2);drawTower(c,t.t,t.x,t.y,t.ang,(t.t==='mine'||t.t==='arc'||t.t==='frost'||t.t==='flame'||t.t==='medic'||t.t==='beacon'||t.t==='laser'||t.t==='poison'||t.t==='magnet'||t.t==='drill'||t.t==='minelayer')?G.time*(t.t==='mine'?.8:1):t.spin,t.l,sc)}
  const zs=G.z.slice().sort((a,b)=>a.y-b.y);for(const z of zs)drawZ(c,z,tm);
  for(const p of G.pr){if(p.k==='b'){c.strokeStyle='rgba(255,233,160,.6)';c.lineWidth=3;c.beginPath();c.moveTo(p.px===undefined?p.x:p.px,p.py===undefined?p.y:p.py);c.lineTo(p.x,p.y);c.stroke();c.fillStyle='#fff7d0';c.beginPath();c.arc(p.x,p.y,3.5,0,7);c.fill()}else{c.fillStyle='#222';c.beginPath();c.arc(p.x,p.y,6,0,7);c.fill();c.fillStyle='#ff9a3c';c.beginPath();c.arc(p.x-1,p.y-1,2,0,7);c.fill()}}
  for(const f of G.fx){const a=f.life/f.max;
-  if(f.k==='bolt'){c.strokeStyle='rgba(220,200,255,'+a+')';c.lineWidth=3;c.beginPath();c.moveTo(f.x1,f.y1);const n=4;for(let i=1;i<n;i++){const k=i/n;c.lineTo(f.x1+(f.x2-f.x1)*k+Math.random()*10-5,f.y1+(f.y2-f.y1)*k+Math.random()*10-5)}c.lineTo(f.x2,f.y2);c.stroke()}
+  if(f.k==='beam'){c.strokeStyle='rgba(255,90,122,'+a*.35+')';c.lineWidth=9;c.beginPath();c.moveTo(f.x1,f.y1);c.lineTo(f.x2,f.y2);c.stroke();c.strokeStyle='rgba(255,235,240,'+a+')';c.lineWidth=2.5;c.stroke()}
+  else if(f.k==='bolt'){c.strokeStyle='rgba(220,200,255,'+a+')';c.lineWidth=3;c.beginPath();c.moveTo(f.x1,f.y1);const n=4;for(let i=1;i<n;i++){const k=i/n;c.lineTo(f.x1+(f.x2-f.x1)*k+Math.random()*10-5,f.y1+(f.y2-f.y1)*k+Math.random()*10-5)}c.lineTo(f.x2,f.y2);c.stroke()}
   else if(f.k==='boom'){c.fillStyle='rgba(255,150,50,'+a*.55+')';c.beginPath();c.arc(f.x,f.y,f.r*(1.1-a*.5),0,7);c.fill()}
   else if(f.k==='ring'){c.strokeStyle='rgba(127,224,232,'+a*.7+')';c.lineWidth=3;c.beginPath();c.arc(f.x,f.y,f.r*(1.1-a*.3),0,7);c.stroke()}
   else if(f.k==='muz'){c.fillStyle='rgba(255,230,150,'+a+')';c.beginPath();c.arc(f.x,f.y,6,0,7);c.fill()}
@@ -753,7 +925,7 @@ function render(){
  }
  if(G.epic){const g=c.createRadialGradient(W/2,H/2,H*.4,W/2,H/2,W*.65);g.addColorStop(0,'rgba(120,0,0,0)');g.addColorStop(1,'rgba(120,0,0,.3)');c.fillStyle=g;c.fillRect(0,0,W,H)}
 }
-const I18N={"en": {"+ {n} Diamanten": "+ {n} diamonds", "<b>{n} Zombies</b>: {list}": "<b>{n} zombies</b>: {list}", "Abbrechen": "Cancel", "Ablehnen": "Decline", "Abmelden": "Log out", "An": "On", "Aus": "Off", "Anfrage gesendet": "Request sent", "Anfrage senden": "Send request", "Anfrage wurde schon gesendet": "Request was already sent", "Anfragen": "Requests", "Anmelden": "Log in", "Annehmen": "Accept", "Arkan-Zauberer": "Arcane Mage", "Aufwerten · {c}": "Upgrade · {c}", "BOSS": "BOSS", "BOSS-Welle {n}": "BOSS wave {n}", "Beitreten": "Join", "Belohnung": "Reward", "Bestwert ({d}): {n} Wellen": "Best ({d}): {n} waves", "Bitte einen gültigen Code eingeben": "Please enter a valid code", "Bitte in Supabase \"Confirm email\" ausschalten": "Please turn off \"Confirm email\" in Supabase", "Blitz springt auf 3 Ziele, ignoriert Panzerung": "Lightning jumps to 3 targets, ignores armor", "Boss besiegt! +{d} Diamanten": "Boss defeated! +{d} diamonds", "Boss: {list}": "Boss: {list}", "Bronze": "Bronze", "Code": "Code", "Das Dorf ist gerettet!": "The village is saved!", "Das Spiel ist pausiert.": "The game is paused.", "Das bist du selbst": "That is you", "Der Boss hat das Dorf erreicht!": "The boss reached the village!", "Der Host hat das Spiel verlassen": "The host left the game", "Der Raum wurde geschlossen": "The room was closed", "Design": "Theme", "Diamant": "Diamond", "Diamanten": "Diamonds", "Dieser Name ist schon vergeben": "This name is already taken", "Dunkel": "Dark", "Dunkler Wald": "Dark Forest", "Duo": "Duo", "Dünner": "Skinny", "E-Mail-Domain wurde abgelehnt, ändere emailDomain im Skript": "The email domain was rejected, change emailDomain in the script", "Einfach": "Easy", "Einheiten": "Units", "Einkommen +{p}%": "Income +{p}%", "Einladen": "Invite", "Einladung": "Invitation", "Einstellungen": "Settings", "Eisige Gipfel": "Icy Peaks", "Endlos in {c}": "Endless in {c}", "Entfernen": "Remove", "Erreicht: Welle {n}": "Reached: wave {n}", "Erster": "First", "Fetter": "Fatty", "Fläche {n}": "Area {n}", "Fortsetzen": "Continue", "Freund hinzufügen": "Add friend", "Freunde": "Friends", "Freunde einladen": "Invite friends", "Freundesliste": "Friends list", "Frost-Turm": "Frost Tower", "Geschafft": "Completed", "Gesendete Anfragen": "Sent requests", "Gesperrt": "Locked", "Gold": "Gold", "Hell": "Light", "Host": "Host", "Ihr seid jetzt befreundet": "You are now friends", "Ihr seid schon befreundet": "You are already friends", "Im Raum": "In the room", "Infinity": "Infinity", "Infinity neu starten": "Restart Infinity", "Infinity-Modus": "Infinity mode", "Infos": "Info", "KRIT": "CRIT", "Kanone": "Cannon", "Kapitel {n}": "Chapter {n}", "Kleiner": "Little one", "Klingen-Bot": "Blade Bot", "Konto": "Account", "Konto erstellen": "Create account", "Langsam, stark, Flächenschaden": "Slow, strong, area damage", "Leben": "Lives", "Level wiederholen": "Repeat level", "Level wählen": "Choose level", "Level {n}": "Level {n}", "Liefert Schrott nach jeder Welle": "Produces scrap after every wave", "Läufer-Welle": "Runner wave", "Max. Stufe": "Max rank", "Maximal": "Maxed", "Maximal {n} Einheiten": "Maximum {n} units", "Melde dich an, um Freunde hinzuzufügen.": "Log in to add friends.", "Mittel": "Medium", "Musik": "Music", "Muskelprotz": "Brute", "Nahkampf, trifft alle in Reichweite": "Melee, hits everything in range", "Name oder Passwort falsch": "Wrong name or password", "Name: 3 bis 16 Zeichen, nur Buchstaben, Zahlen und _": "Name: 3 to 16 characters, only letters, numbers and _", "Nicht angemeldet": "Not logged in", "Niederlage": "Defeat", "Noch keine Freunde. Füge oben jemanden hinzu.": "No friends yet. Add someone above.", "Nochmal": "Again", "Nächste Welle: ": "Next wave: ", "Nächster": "Nearest", "Nächstes Level": "Next level", "Oder mit Code beitreten:": "Or join with a code:", "Online nicht erreichbar": "Online not reachable", "Online-Funktionen sind noch nicht eingerichtet.": "Online features are not set up yet.", "Panzer-Welle": "Tank wave", "Passwort": "Password", "Passwort: mindestens 6 Zeichen": "Password: at least 6 characters", "Raum erstellen": "Create room", "Raum nicht gefunden": "Room not found", "Raum verlassen": "Leave room", "Raum-Code": "Room code", "Recycler": "Recycler", "Registrieren": "Register", "Schaden +{p}% · Reichweite +{r} Felder": "Damage +{p}% · Range +{r} tiles", "Schaden {d} · Tempo {r}/s · Reichweite {g}": "Damage {d} · Speed {r}/s · Range {g}", "Schließen": "Close", "Schrott": "Scrap", "Schrott nach jeder Welle: +{n}": "Scrap after every wave: +{n}", "Schwer": "Hard", "Schütze": "Shooter", "Sieg!": "Victory!", "Silber": "Silver", "Solo": "Solo", "Spiel starten": "Start game", "Spielen": "Play", "Spieler nicht gefunden": "Player not found", "Spieler {a} / {b}": "Players {a} / {b}", "Spielername": "Player name", "Spielstand zurücksetzen": "Reset progress", "Sprache": "Language", "Sprinter": "Sprinter", "Start": "Start", "Starten": "Start", "Stufe {a} / {b}": "Rank {a} / {b}", "Stufe {n}": "Rank {n}", "Stärkster": "Strongest", "Team-Raum": "Team room", "Tempo {n}×": "Speed {n}×", "Tippe auf ein freies Feld.": "Tap a free tile.", "Trage die Supabase-Daten oben im Skript ein (ZB_CONFIG).": "Enter your Supabase details at the top of the script (ZB_CONFIG).", "Trio": "Trio", "Verbessere deine Maschinen dauerhaft. Jede Stufe erhöht Schaden, Reichweite und Tempo.": "Upgrade your machines permanently. Every level increases damage, range and speed.", "Verbessern · ◆ {c}": "Upgrade · ◆ {c}", "Verbindung zum Host verloren": "Connection to the host lost", "Verbrannte Wüste": "Scorched Desert", "Verkaufen +{n}": "Sell +{n}", "Verlangsamt alle Zombies in Reichweite": "Slows all zombies in range", "Verlangsamt {p}%": "Slows {p}%", "Version {v}": "Version {v}", "Verteidige das Ziegeldorf mit Maschinen": "Defend the brick village with machines", "Vibration": "Vibration", "Vollbild": "Fullscreen", "Waffengeräusche": "Weapon sounds", "Warte auf den Host…": "Waiting for the host…", "Weit und schnell, ein Ziel": "Long range and fast, single target", "Weiterspielen": "Resume", "Welle": "Wave", "Welle {a} von {b}": "Wave {a} of {b}", "Welle {n}": "Wave {n}", "Welle {n} geschafft +{g}": "Wave {n} cleared +{g}", "Welle {n} läuft · noch {z} Zombies": "Wave {n} in progress · {z} zombies left", "Welle {n} starten": "Start wave {n}", "Wellen 1–{n}": "Waves 1–{n}", "Wellen ohne Ende. Alle 20 Wellen kommt ein Boss. Diamanten gibt es für geschaffte Wellen und besiegte Bosse.": "Endless waves. A boss arrives every 20 waves. You earn diamonds for cleared waves and defeated bosses.", "Werkstatt": "Workshop", "Wiederholen": "Repeat", "Wirklich alles löschen? Nochmal tippen": "Really delete everything? Tap again", "Ziel: {m}": "Target: {m}", "Zombie": "Zombie", "Zombie Bollwerk": "Zombie Bastion", "Zombie-Geräusche": "Zombie sounds", "Zu viele Versuche, bitte kurz warten": "Too many attempts, please wait a moment", "Zu viele Zombies haben das Dorf erreicht.": "Too many zombies reached the village.", "Zum Zusammenspielen musst du angemeldet sein.": "You need to be logged in to play together.", "Zur Lobby": "To lobby", "Zurück": "Back", "Shop": "Shop", "Inventar": "Inventory", "Kaufen": "Buy", "Gekauft": "Owned", "Abnehmen": "Unequip", "Aufnehmen": "Equip", "Verfügbar": "Available", "Ausgerüstet {a} / {b}": "Equipped {a} / {b}", "Kaufe neue Einheiten mit Diamanten. Danach rüstest du sie im Inventar aus.": "Buy new units with diamonds. Then equip them in the inventory.", "Pro Runde sind nur {n} Einheiten erlaubt. Tausche sie hier aus.": "Only {n} unit types are allowed per round. Swap them here.", "Keine weiteren Einheiten. Im Shop gibt es neue.": "No more units. The shop has new ones.", "Scharfschütze": "Sniper", "Flammenwerfer": "Flamethrower", "Mörser": "Mortar", "Reparatur-Bot": "Repair Bot", "Signalturm": "Signal Tower", "Riesige Reichweite, hoher Schaden, langsam": "Huge range, high damage, slow", "Kurze Reichweite, brennt alle Ziele nieder": "Short range, burns every target", "Sehr weit, großer Flächenschaden": "Very long range, big area damage", "Heilt nach jeder Welle Leben des Dorfes": "Heals village lives after every wave", "Verstärkt Einheiten in der Nähe": "Boosts nearby units", "Heilt {n} Leben pro Welle": "Heals {n} lives per wave", "Verstärkt Einheiten im Umkreis um {p}%": "Boosts nearby units by {p}%", "Reichweite {g}": "Range {g}", "Gespeicherte Teamrunden": "Saved team runs", "Warte auf Mitspieler…": "Waiting for players…", "Noch {n} s": "{n} s left", "Niemand ist gekommen. Die gespeicherte Runde bleibt erhalten.": "Not everyone came. The saved run is kept.", "Mit: {list}": "With: {list}", "Alle Spieler müssen dabei sein, um fortzusetzen.": "All players must be present to continue.", "Du bist jetzt der Host": "You are now the host", "Gespeicherte Runden": "Saved runs", "Speichern": "Save", "Gespeichert": "Saved", "Zurückziehen": "Withdraw", "bis": "up to", "offline": "offline", "online": "online", "{name} lädt dich zu einem Infinity-Spiel ein ({n} Spieler).": "{name} invites you to an Infinity game ({n} players).", "{n} Diamanten": "{n} diamonds", "{n} Leben": "{n} lives", "Level-Belohnung: {n}": "Level reward: {n}", "Wellen geschafft: {n}": "Waves cleared: {n}"}, "ar": {"+ {n} Diamanten": "+ {n} ألماس", "<b>{n} Zombies</b>: {list}": "<b>{n} زومبي</b>: {list}", "Abbrechen": "إلغاء", "Ablehnen": "رفض", "Abmelden": "تسجيل الخروج", "An": "تشغيل", "Aus": "إيقاف", "Anfrage gesendet": "تم إرسال الطلب", "Anfrage senden": "إرسال الطلب", "Anfrage wurde schon gesendet": "تم إرسال الطلب مسبقًا", "Anfragen": "الطلبات", "Anmelden": "تسجيل الدخول", "Annehmen": "قبول", "Arkan-Zauberer": "الساحر الغامض", "Aufwerten · {c}": "ترقية · {c}", "BOSS": "زعيم", "BOSS-Welle {n}": "موجة الزعيم {n}", "Beitreten": "انضمام", "Belohnung": "المكافأة", "Bestwert ({d}): {n} Wellen": "أفضل نتيجة ({d}): {n} موجة", "Bitte einen gültigen Code eingeben": "يرجى إدخال رمز صالح", "Bitte in Supabase \"Confirm email\" ausschalten": "يرجى إيقاف \"Confirm email\" في Supabase", "Blitz springt auf 3 Ziele, ignoriert Panzerung": "البرق يقفز إلى 3 أهداف ويتجاهل الدروع", "Boss besiegt! +{d} Diamanten": "تم هزيمة الزعيم! +{d} ألماس", "Boss: {list}": "الزعيم: {list}", "Bronze": "برونزي", "Code": "الرمز", "Das Dorf ist gerettet!": "تم إنقاذ القرية!", "Das Spiel ist pausiert.": "اللعبة متوقفة مؤقتًا.", "Das bist du selbst": "هذا أنت", "Der Boss hat das Dorf erreicht!": "وصل الزعيم إلى القرية!", "Der Host hat das Spiel verlassen": "غادر المضيف اللعبة", "Der Raum wurde geschlossen": "تم إغلاق الغرفة", "Design": "المظهر", "Diamant": "ألماسي", "Diamanten": "الألماس", "Dieser Name ist schon vergeben": "هذا الاسم مستخدم بالفعل", "Dunkel": "داكن", "Dunkler Wald": "الغابة المظلمة", "Duo": "ثنائي", "Dünner": "النحيف", "E-Mail-Domain wurde abgelehnt, ändere emailDomain im Skript": "تم رفض نطاق البريد، غيّر emailDomain في السكربت", "Einfach": "سهل", "Einheiten": "الوحدات", "Einkommen +{p}%": "الدخل +{p}%", "Einladen": "دعوة", "Einladung": "دعوة", "Einstellungen": "الإعدادات", "Eisige Gipfel": "القمم الجليدية", "Endlos in {c}": "لا نهائي في {c}", "Entfernen": "إزالة", "Erreicht: Welle {n}": "وصلت إلى الموجة {n}", "Erster": "الأول", "Fetter": "السمين", "Fläche {n}": "المساحة {n}", "Fortsetzen": "متابعة", "Freund hinzufügen": "إضافة صديق", "Freunde": "الأصدقاء", "Freunde einladen": "دعوة الأصدقاء", "Freundesliste": "قائمة الأصدقاء", "Frost-Turm": "برج الصقيع", "Geschafft": "مكتمل", "Gesendete Anfragen": "الطلبات المرسلة", "Gesperrt": "مقفل", "Gold": "ذهبي", "Hell": "فاتح", "Host": "المضيف", "Ihr seid jetzt befreundet": "أصبحتما صديقين الآن", "Ihr seid schon befreundet": "أنتما صديقان بالفعل", "Im Raum": "في الغرفة", "Infinity": "اللانهائي", "Infinity neu starten": "إعادة بدء اللانهائي", "Infinity-Modus": "الوضع اللانهائي", "Infos": "معلومات", "KRIT": "حرج", "Kanone": "المدفع", "Kapitel {n}": "الفصل {n}", "Kleiner": "الصغير", "Klingen-Bot": "روبوت الشفرات", "Konto": "الحساب", "Konto erstellen": "إنشاء حساب", "Langsam, stark, Flächenschaden": "بطيء وقوي مع ضرر في منطقة", "Leben": "الأرواح", "Level wiederholen": "إعادة المستوى", "Level wählen": "اختر المستوى", "Level {n}": "المستوى {n}", "Liefert Schrott nach jeder Welle": "ينتج الخردة بعد كل موجة", "Läufer-Welle": "موجة العدّائين", "Max. Stufe": "أقصى رتبة", "Maximal": "الحد الأقصى", "Maximal {n} Einheiten": "الحد الأقصى {n} وحدة", "Melde dich an, um Freunde hinzuzufügen.": "سجّل الدخول لإضافة الأصدقاء.", "Mittel": "متوسط", "Musik": "الموسيقى", "Muskelprotz": "القوي", "Nahkampf, trifft alle in Reichweite": "قتال قريب، يصيب كل من في المدى", "Name oder Passwort falsch": "الاسم أو كلمة المرور غير صحيحة", "Name: 3 bis 16 Zeichen, nur Buchstaben, Zahlen und _": "الاسم: من 3 إلى 16 حرفًا، أحرف وأرقام و _ فقط", "Nicht angemeldet": "غير مسجّل الدخول", "Niederlage": "هزيمة", "Noch keine Freunde. Füge oben jemanden hinzu.": "لا يوجد أصدقاء بعد. أضف شخصًا من الأعلى.", "Nochmal": "مرة أخرى", "Nächste Welle: ": "الموجة التالية: ", "Nächster": "الأقرب", "Nächstes Level": "المستوى التالي", "Oder mit Code beitreten:": "أو انضم باستخدام رمز:", "Online nicht erreichbar": "لا يمكن الاتصال بالإنترنت", "Online-Funktionen sind noch nicht eingerichtet.": "ميزات الإنترنت لم يتم إعدادها بعد.", "Panzer-Welle": "موجة المدرّعين", "Passwort": "كلمة المرور", "Passwort: mindestens 6 Zeichen": "كلمة المرور: 6 أحرف على الأقل", "Raum erstellen": "إنشاء غرفة", "Raum nicht gefunden": "الغرفة غير موجودة", "Raum verlassen": "مغادرة الغرفة", "Raum-Code": "رمز الغرفة", "Recycler": "آلة التدوير", "Registrieren": "تسجيل جديد", "Schaden +{p}% · Reichweite +{r} Felder": "الضرر +{p}% · المدى +{r} خانة", "Schaden {d} · Tempo {r}/s · Reichweite {g}": "الضرر {d} · السرعة {r}/ث · المدى {g}", "Schließen": "إغلاق", "Schrott": "الخردة", "Schrott nach jeder Welle: +{n}": "خردة بعد كل موجة: +{n}", "Schwer": "صعب", "Schütze": "الرامي", "Sieg!": "انتصار!", "Silber": "فضي", "Solo": "فردي", "Spiel starten": "بدء اللعبة", "Spielen": "لعب", "Spieler nicht gefunden": "اللاعب غير موجود", "Spieler {a} / {b}": "اللاعبون {a} / {b}", "Spielername": "اسم اللاعب", "Spielstand zurücksetzen": "إعادة ضبط التقدم", "Sprache": "اللغة", "Sprinter": "العدّاء", "Start": "ابدأ", "Starten": "ابدأ", "Stufe {a} / {b}": "الرتبة {a} / {b}", "Stufe {n}": "الرتبة {n}", "Stärkster": "الأقوى", "Team-Raum": "غرفة الفريق", "Tempo {n}×": "السرعة {n}×", "Tippe auf ein freies Feld.": "اضغط على خانة فارغة.", "Trage die Supabase-Daten oben im Skript ein (ZB_CONFIG).": "أدخل بيانات Supabase في أعلى السكربت (ZB_CONFIG).", "Trio": "ثلاثي", "Verbessere deine Maschinen dauerhaft. Jede Stufe erhöht Schaden, Reichweite und Tempo.": "طوّر آلاتك بشكل دائم. كل مستوى يزيد الضرر والمدى والسرعة.", "Verbessern · ◆ {c}": "ترقية · ◆ {c}", "Verbindung zum Host verloren": "انقطع الاتصال بالمضيف", "Verbrannte Wüste": "الصحراء المحترقة", "Verkaufen +{n}": "بيع +{n}", "Verlangsamt alle Zombies in Reichweite": "يبطئ كل الزومبي في المدى", "Verlangsamt {p}%": "يبطئ {p}%", "Version {v}": "الإصدار {v}", "Verteidige das Ziegeldorf mit Maschinen": "دافع عن القرية الحجرية بالآلات", "Vibration": "الاهتزاز", "Vollbild": "ملء الشاشة", "Waffengeräusche": "أصوات الأسلحة", "Warte auf den Host…": "بانتظار المضيف…", "Weit und schnell, ein Ziel": "مدى بعيد وسريع، هدف واحد", "Weiterspielen": "استئناف", "Welle": "الموجة", "Welle {a} von {b}": "الموجة {a} من {b}", "Welle {n}": "الموجة {n}", "Welle {n} geschafft +{g}": "تم اجتياز الموجة {n} +{g}", "Welle {n} läuft · noch {z} Zombies": "الموجة {n} جارية · متبقي {z} زومبي", "Welle {n} starten": "ابدأ الموجة {n}", "Wellen 1–{n}": "الموجات 1–{n}", "Wellen ohne Ende. Alle 20 Wellen kommt ein Boss. Diamanten gibt es für geschaffte Wellen und besiegte Bosse.": "موجات بلا نهاية. يظهر زعيم كل 20 موجة. تحصل على الألماس مقابل الموجات المنجزة والزعماء المهزومين.", "Werkstatt": "الورشة", "Wiederholen": "إعادة", "Wirklich alles löschen? Nochmal tippen": "هل تريد حذف كل شيء؟ اضغط مرة أخرى", "Ziel: {m}": "الهدف: {m}", "Zombie": "زومبي", "Zombie Bollwerk": "حصن الزومبي", "Zombie-Geräusche": "أصوات الزومبي", "Zu viele Versuche, bitte kurz warten": "محاولات كثيرة، يرجى الانتظار قليلًا", "Zu viele Zombies haben das Dorf erreicht.": "وصل عدد كبير من الزومبي إلى القرية.", "Zum Zusammenspielen musst du angemeldet sein.": "يجب تسجيل الدخول للعب معًا.", "Zur Lobby": "إلى الردهة", "Zurück": "رجوع", "Shop": "المتجر", "Inventar": "المخزون", "Kaufen": "شراء", "Gekauft": "تم الشراء", "Abnehmen": "إزالة", "Aufnehmen": "تجهيز", "Verfügbar": "المتاح", "Ausgerüstet {a} / {b}": "مجهّز {a} / {b}", "Kaufe neue Einheiten mit Diamanten. Danach rüstest du sie im Inventar aus.": "اشترِ وحدات جديدة بالألماس. ثم جهّزها في المخزون.", "Pro Runde sind nur {n} Einheiten erlaubt. Tausche sie hier aus.": "يُسمح بـ {n} وحدات فقط في كل جولة. بدّلها هنا.", "Keine weiteren Einheiten. Im Shop gibt es neue.": "لا توجد وحدات أخرى. في المتجر وحدات جديدة.", "Scharfschütze": "القناص", "Flammenwerfer": "قاذف اللهب", "Mörser": "الهاون", "Reparatur-Bot": "روبوت الإصلاح", "Signalturm": "برج الإشارة", "Riesige Reichweite, hoher Schaden, langsam": "مدى هائل وضرر عالٍ وبطيء", "Kurze Reichweite, brennt alle Ziele nieder": "مدى قصير، يحرق كل الأهداف", "Sehr weit, großer Flächenschaden": "مدى بعيد جدًا وضرر كبير في منطقة", "Heilt nach jeder Welle Leben des Dorfes": "يشفي أرواح القرية بعد كل موجة", "Verstärkt Einheiten in der Nähe": "يقوّي الوحدات القريبة", "Heilt {n} Leben pro Welle": "يشفي {n} أرواح كل موجة", "Verstärkt Einheiten im Umkreis um {p}%": "يقوّي الوحدات القريبة بنسبة {p}%", "Reichweite {g}": "المدى {g}", "Gespeicherte Teamrunden": "جولات الفريق المحفوظة", "Warte auf Mitspieler…": "بانتظار اللاعبين…", "Noch {n} s": "متبقي {n} ث", "Niemand ist gekommen. Die gespeicherte Runde bleibt erhalten.": "لم يحضر الجميع. الجولة المحفوظة باقية.", "Mit: {list}": "مع: {list}", "Alle Spieler müssen dabei sein, um fortzusetzen.": "يجب أن يكون جميع اللاعبين حاضرين للمتابعة.", "Du bist jetzt der Host": "أنت الآن المضيف", "Gespeicherte Runden": "الجولات المحفوظة", "Speichern": "حفظ", "Gespeichert": "تم الحفظ", "Zurückziehen": "سحب", "bis": "حتى", "offline": "غير متصل", "online": "متصل", "{name} lädt dich zu einem Infinity-Spiel ein ({n} Spieler).": "{name} يدعوك إلى لعبة لا نهائية ({n} لاعبين).", "{n} Diamanten": "{n} ألماس", "{n} Leben": "{n} أرواح", "Level-Belohnung: {n}": "مكافأة المستوى: {n}", "Wellen geschafft: {n}": "الموجات المنجزة: {n}"}};
+const I18N={"en": {"+ {n} Diamanten": "+ {n} diamonds", "<b>{n} Zombies</b>: {list}": "<b>{n} zombies</b>: {list}", "Abbrechen": "Cancel", "Ablehnen": "Decline", "Abmelden": "Log out", "An": "On", "Aus": "Off", "Anfrage gesendet": "Request sent", "Anfrage senden": "Send request", "Anfrage wurde schon gesendet": "Request was already sent", "Anfragen": "Requests", "Anmelden": "Log in", "Annehmen": "Accept", "Arkan-Zauberer": "Arcane Mage", "Aufwerten · {c}": "Upgrade · {c}", "BOSS": "BOSS", "BOSS-Welle {n}": "BOSS wave {n}", "Beitreten": "Join", "Belohnung": "Reward", "Bestwert ({d}): {n} Wellen": "Best ({d}): {n} waves", "Bitte einen gültigen Code eingeben": "Please enter a valid code", "Bitte in Supabase \"Confirm email\" ausschalten": "Please turn off \"Confirm email\" in Supabase", "Blitz springt auf 3 Ziele, ignoriert Panzerung": "Lightning jumps to 3 targets, ignores armor", "Boss besiegt! +{d} Diamanten": "Boss defeated! +{d} diamonds", "Boss: {list}": "Boss: {list}", "Bronze": "Bronze", "Code": "Code", "Das Dorf ist gerettet!": "The village is saved!", "Das Spiel ist pausiert.": "The game is paused.", "Das bist du selbst": "That is you", "Der Boss hat das Dorf erreicht!": "The boss reached the village!", "Der Host hat das Spiel verlassen": "The host left the game", "Der Raum wurde geschlossen": "The room was closed", "Design": "Theme", "Diamant": "Diamond", "Diamanten": "Diamonds", "Dieser Name ist schon vergeben": "This name is already taken", "Dunkel": "Dark", "Dunkler Wald": "Dark Forest", "Duo": "Duo", "Dünner": "Skinny", "E-Mail-Domain wurde abgelehnt, ändere emailDomain im Skript": "The email domain was rejected, change emailDomain in the script", "Einfach": "Easy", "Einheiten": "Units", "Einkommen +{p}%": "Income +{p}%", "Einladen": "Invite", "Einladung": "Invitation", "Einstellungen": "Settings", "Eisige Gipfel": "Icy Peaks", "Endlos in {c}": "Endless in {c}", "Entfernen": "Remove", "Erreicht: Welle {n}": "Reached: wave {n}", "Erster": "First", "Fetter": "Fatty", "Fläche {n}": "Area {n}", "Fortsetzen": "Continue", "Freund hinzufügen": "Add friend", "Freunde": "Friends", "Freunde einladen": "Invite friends", "Freundesliste": "Friends list", "Frost-Turm": "Frost Tower", "Geschafft": "Completed", "Gesendete Anfragen": "Sent requests", "Gesperrt": "Locked", "Gold": "Gold", "Hell": "Light", "Host": "Host", "Ihr seid jetzt befreundet": "You are now friends", "Ihr seid schon befreundet": "You are already friends", "Im Raum": "In the room", "Infinity": "Infinity", "Infinity neu starten": "Restart Infinity", "Infinity-Modus": "Infinity mode", "Infos": "Info", "KRIT": "CRIT", "Kanone": "Cannon", "Kapitel {n}": "Chapter {n}", "Kleiner": "Little one", "Klingen-Bot": "Blade Bot", "Konto": "Account", "Konto erstellen": "Create account", "Langsam, stark, Flächenschaden": "Slow, strong, area damage", "Leben": "Lives", "Level wiederholen": "Repeat level", "Level wählen": "Choose level", "Level {n}": "Level {n}", "Liefert Schrott nach jeder Welle": "Produces scrap after every wave", "Läufer-Welle": "Runner wave", "Max. Stufe": "Max rank", "Maximal": "Maxed", "Maximal {n} Einheiten": "Maximum {n} units", "Melde dich an, um Freunde hinzuzufügen.": "Log in to add friends.", "Mittel": "Medium", "Musik": "Music", "Muskelprotz": "Brute", "Nahkampf, trifft alle in Reichweite": "Melee, hits everything in range", "Name oder Passwort falsch": "Wrong name or password", "Name: 3 bis 16 Zeichen, nur Buchstaben, Zahlen und _": "Name: 3 to 16 characters, only letters, numbers and _", "Nicht angemeldet": "Not logged in", "Niederlage": "Defeat", "Noch keine Freunde. Füge oben jemanden hinzu.": "No friends yet. Add someone above.", "Nochmal": "Again", "Nächste Welle: ": "Next wave: ", "Nächster": "Nearest", "Nächstes Level": "Next level", "Oder mit Code beitreten:": "Or join with a code:", "Online nicht erreichbar": "Online not reachable", "Online-Funktionen sind noch nicht eingerichtet.": "Online features are not set up yet.", "Panzer-Welle": "Tank wave", "Passwort": "Password", "Passwort: mindestens 6 Zeichen": "Password: at least 6 characters", "Raum erstellen": "Create room", "Raum nicht gefunden": "Room not found", "Raum verlassen": "Leave room", "Raum-Code": "Room code", "Recycler": "Recycler", "Registrieren": "Register", "Schaden +{p}% · Reichweite +{r} Felder": "Damage +{p}% · Range +{r} tiles", "Schaden {d} · Tempo {r}/s · Reichweite {g}": "Damage {d} · Speed {r}/s · Range {g}", "Schließen": "Close", "Schrott": "Scrap", "Schrott nach jeder Welle: +{n}": "Scrap after every wave: +{n}", "Schwer": "Hard", "Schütze": "Shooter", "Sieg!": "Victory!", "Silber": "Silver", "Solo": "Solo", "Spiel starten": "Start game", "Spielen": "Play", "Spieler nicht gefunden": "Player not found", "Spieler {a} / {b}": "Players {a} / {b}", "Spielername": "Player name", "Spielstand zurücksetzen": "Reset progress", "Sprache": "Language", "Sprinter": "Sprinter", "Start": "Start", "Starten": "Start", "Stufe {a} / {b}": "Rank {a} / {b}", "Stufe {n}": "Rank {n}", "Stärkster": "Strongest", "Team-Raum": "Team room", "Tempo {n}×": "Speed {n}×", "Tippe auf ein freies Feld.": "Tap a free tile.", "Trage die Supabase-Daten oben im Skript ein (ZB_CONFIG).": "Enter your Supabase details at the top of the script (ZB_CONFIG).", "Trio": "Trio", "Verbessere deine Maschinen dauerhaft. Jede Stufe erhöht Schaden, Reichweite und Tempo.": "Upgrade your machines permanently. Every level increases damage, range and speed.", "Verbessern · ◆ {c}": "Upgrade · ◆ {c}", "Verbindung zum Host verloren": "Connection to the host lost", "Verbrannte Wüste": "Scorched Desert", "Verkaufen +{n}": "Sell +{n}", "Verlangsamt alle Zombies in Reichweite": "Slows all zombies in range", "Verlangsamt {p}%": "Slows {p}%", "Version {v}": "Version {v}", "Verteidige das Ziegeldorf mit Maschinen": "Defend the brick village with machines", "Vibration": "Vibration", "Vollbild": "Fullscreen", "Waffengeräusche": "Weapon sounds", "Warte auf den Host…": "Waiting for the host…", "Weit und schnell, ein Ziel": "Long range and fast, single target", "Weiterspielen": "Resume", "Welle": "Wave", "Welle {a} von {b}": "Wave {a} of {b}", "Welle {n}": "Wave {n}", "Welle {n} geschafft +{g}": "Wave {n} cleared +{g}", "Welle {n} läuft · noch {z} Zombies": "Wave {n} in progress · {z} zombies left", "Welle {n} starten": "Start wave {n}", "Wellen 1–{n}": "Waves 1–{n}", "Wellen ohne Ende. Alle 20 Wellen kommt ein Boss. Diamanten gibt es für geschaffte Wellen und besiegte Bosse.": "Endless waves. A boss arrives every 20 waves. You earn diamonds for cleared waves and defeated bosses.", "Werkstatt": "Workshop", "Wiederholen": "Repeat", "Wirklich alles löschen? Nochmal tippen": "Really delete everything? Tap again", "Ziel: {m}": "Target: {m}", "Zombie": "Zombie", "Zombie Bollwerk": "Zombie Bastion", "Zombie-Geräusche": "Zombie sounds", "Zu viele Versuche, bitte kurz warten": "Too many attempts, please wait a moment", "Zu viele Zombies haben das Dorf erreicht.": "Too many zombies reached the village.", "Zum Zusammenspielen musst du angemeldet sein.": "You need to be logged in to play together.", "Zur Lobby": "To lobby", "Zurück": "Back", "Maschinengewehr": "Machine Gun", "Raketenwerfer": "Rocket Launcher", "Laser-Turm": "Laser Tower", "Gift-Sprüher": "Poison Sprayer", "Minen-Maschine": "Mine Layer", "Rückstoß-Turm": "Knockback Tower", "Bohr-Maschine": "Drill Machine", "Extrem schnelle Schüsse, wenig Schaden pro Treffer": "Extremely fast shots, low damage per hit", "Schnelle Rakete mit kleinem Explosionsradius": "Fast rocket with a small blast radius", "Strahl trifft alle Zombies in einer Linie": "Beam hits every zombie in a line", "Vergiftet Zombies, Schaden über Zeit ignoriert Panzerung": "Poisons zombies, damage over time ignores armor", "Legt Minen auf den Weg, die beim Betreten explodieren": "Lays mines on the path that explode when stepped on", "Stößt Zombies auf dem Weg zurück": "Pushes zombies back along the path", "Fördert nach jeder Welle viel Schrott": "Produces lots of scrap after every wave", "Minen {n}": "Mines {n}", "Rückstoß {n} Felder": "Knockback {n} tiles", "PvP": "PvP", "PvP-Raum": "PvP room", "Du": "You", "Bitte Handy drehen": "Please rotate your phone", "Duell gegen {name}": "Duel against {name}", "Duell gegen einen Freund": "Duel against a friend", "Dein Gegner ist gefallen!": "Your opponent has fallen!", "Dein Gegner hat das Spiel verlassen": "Your opponent left the game", "{name} fordert dich zu einem PvP-Duell heraus.": "{name} challenges you to a PvP duel.", "Beide spielen dieselben Wellen auf derselben Karte. Der Bildschirm ist geteilt: links du, rechts dein Gegner. Die Wellen laufen automatisch mit 3-facher Geschwindigkeit. Wer zuerst fällt, verliert. Der Gewinner bekommt 10 Diamanten.": "Both play the same waves on the same map. The screen is split: you on the left, your opponent on the right. Waves run automatically at 3x speed. Whoever falls first loses. The winner gets 10 diamonds.", "Shop": "Shop", "Inventar": "Inventory", "Kaufen": "Buy", "Gekauft": "Owned", "Abnehmen": "Unequip", "Aufnehmen": "Equip", "Verfügbar": "Available", "Ausgerüstet {a} / {b}": "Equipped {a} / {b}", "Kaufe neue Einheiten mit Diamanten. Danach rüstest du sie im Inventar aus.": "Buy new units with diamonds. Then equip them in the inventory.", "Pro Runde sind nur {n} Einheiten erlaubt. Tausche sie hier aus.": "Only {n} unit types are allowed per round. Swap them here.", "Keine weiteren Einheiten. Im Shop gibt es neue.": "No more units. The shop has new ones.", "Scharfschütze": "Sniper", "Flammenwerfer": "Flamethrower", "Mörser": "Mortar", "Reparatur-Bot": "Repair Bot", "Signalturm": "Signal Tower", "Riesige Reichweite, hoher Schaden, langsam": "Huge range, high damage, slow", "Kurze Reichweite, brennt alle Ziele nieder": "Short range, burns every target", "Sehr weit, großer Flächenschaden": "Very long range, big area damage", "Heilt nach jeder Welle Leben des Dorfes": "Heals village lives after every wave", "Verstärkt Einheiten in der Nähe": "Boosts nearby units", "Heilt {n} Leben pro Welle": "Heals {n} lives per wave", "Verstärkt Einheiten im Umkreis um {p}%": "Boosts nearby units by {p}%", "Reichweite {g}": "Range {g}", "Gespeicherte Teamrunden": "Saved team runs", "Warte auf Mitspieler…": "Waiting for players…", "Noch {n} s": "{n} s left", "Niemand ist gekommen. Die gespeicherte Runde bleibt erhalten.": "Not everyone came. The saved run is kept.", "Mit: {list}": "With: {list}", "Alle Spieler müssen dabei sein, um fortzusetzen.": "All players must be present to continue.", "Du bist jetzt der Host": "You are now the host", "Gespeicherte Runden": "Saved runs", "Speichern": "Save", "Gespeichert": "Saved", "Zurückziehen": "Withdraw", "bis": "up to", "offline": "offline", "online": "online", "{name} lädt dich zu einem Infinity-Spiel ein ({n} Spieler).": "{name} invites you to an Infinity game ({n} players).", "{n} Diamanten": "{n} diamonds", "{n} Leben": "{n} lives", "Level-Belohnung: {n}": "Level reward: {n}", "Wellen geschafft: {n}": "Waves cleared: {n}"}, "ar": {"+ {n} Diamanten": "+ {n} ألماس", "<b>{n} Zombies</b>: {list}": "<b>{n} زومبي</b>: {list}", "Abbrechen": "إلغاء", "Ablehnen": "رفض", "Abmelden": "تسجيل الخروج", "An": "تشغيل", "Aus": "إيقاف", "Anfrage gesendet": "تم إرسال الطلب", "Anfrage senden": "إرسال الطلب", "Anfrage wurde schon gesendet": "تم إرسال الطلب مسبقًا", "Anfragen": "الطلبات", "Anmelden": "تسجيل الدخول", "Annehmen": "قبول", "Arkan-Zauberer": "الساحر الغامض", "Aufwerten · {c}": "ترقية · {c}", "BOSS": "زعيم", "BOSS-Welle {n}": "موجة الزعيم {n}", "Beitreten": "انضمام", "Belohnung": "المكافأة", "Bestwert ({d}): {n} Wellen": "أفضل نتيجة ({d}): {n} موجة", "Bitte einen gültigen Code eingeben": "يرجى إدخال رمز صالح", "Bitte in Supabase \"Confirm email\" ausschalten": "يرجى إيقاف \"Confirm email\" في Supabase", "Blitz springt auf 3 Ziele, ignoriert Panzerung": "البرق يقفز إلى 3 أهداف ويتجاهل الدروع", "Boss besiegt! +{d} Diamanten": "تم هزيمة الزعيم! +{d} ألماس", "Boss: {list}": "الزعيم: {list}", "Bronze": "برونزي", "Code": "الرمز", "Das Dorf ist gerettet!": "تم إنقاذ القرية!", "Das Spiel ist pausiert.": "اللعبة متوقفة مؤقتًا.", "Das bist du selbst": "هذا أنت", "Der Boss hat das Dorf erreicht!": "وصل الزعيم إلى القرية!", "Der Host hat das Spiel verlassen": "غادر المضيف اللعبة", "Der Raum wurde geschlossen": "تم إغلاق الغرفة", "Design": "المظهر", "Diamant": "ألماسي", "Diamanten": "الألماس", "Dieser Name ist schon vergeben": "هذا الاسم مستخدم بالفعل", "Dunkel": "داكن", "Dunkler Wald": "الغابة المظلمة", "Duo": "ثنائي", "Dünner": "النحيف", "E-Mail-Domain wurde abgelehnt, ändere emailDomain im Skript": "تم رفض نطاق البريد، غيّر emailDomain في السكربت", "Einfach": "سهل", "Einheiten": "الوحدات", "Einkommen +{p}%": "الدخل +{p}%", "Einladen": "دعوة", "Einladung": "دعوة", "Einstellungen": "الإعدادات", "Eisige Gipfel": "القمم الجليدية", "Endlos in {c}": "لا نهائي في {c}", "Entfernen": "إزالة", "Erreicht: Welle {n}": "وصلت إلى الموجة {n}", "Erster": "الأول", "Fetter": "السمين", "Fläche {n}": "المساحة {n}", "Fortsetzen": "متابعة", "Freund hinzufügen": "إضافة صديق", "Freunde": "الأصدقاء", "Freunde einladen": "دعوة الأصدقاء", "Freundesliste": "قائمة الأصدقاء", "Frost-Turm": "برج الصقيع", "Geschafft": "مكتمل", "Gesendete Anfragen": "الطلبات المرسلة", "Gesperrt": "مقفل", "Gold": "ذهبي", "Hell": "فاتح", "Host": "المضيف", "Ihr seid jetzt befreundet": "أصبحتما صديقين الآن", "Ihr seid schon befreundet": "أنتما صديقان بالفعل", "Im Raum": "في الغرفة", "Infinity": "اللانهائي", "Infinity neu starten": "إعادة بدء اللانهائي", "Infinity-Modus": "الوضع اللانهائي", "Infos": "معلومات", "KRIT": "حرج", "Kanone": "المدفع", "Kapitel {n}": "الفصل {n}", "Kleiner": "الصغير", "Klingen-Bot": "روبوت الشفرات", "Konto": "الحساب", "Konto erstellen": "إنشاء حساب", "Langsam, stark, Flächenschaden": "بطيء وقوي مع ضرر في منطقة", "Leben": "الأرواح", "Level wiederholen": "إعادة المستوى", "Level wählen": "اختر المستوى", "Level {n}": "المستوى {n}", "Liefert Schrott nach jeder Welle": "ينتج الخردة بعد كل موجة", "Läufer-Welle": "موجة العدّائين", "Max. Stufe": "أقصى رتبة", "Maximal": "الحد الأقصى", "Maximal {n} Einheiten": "الحد الأقصى {n} وحدة", "Melde dich an, um Freunde hinzuzufügen.": "سجّل الدخول لإضافة الأصدقاء.", "Mittel": "متوسط", "Musik": "الموسيقى", "Muskelprotz": "القوي", "Nahkampf, trifft alle in Reichweite": "قتال قريب، يصيب كل من في المدى", "Name oder Passwort falsch": "الاسم أو كلمة المرور غير صحيحة", "Name: 3 bis 16 Zeichen, nur Buchstaben, Zahlen und _": "الاسم: من 3 إلى 16 حرفًا، أحرف وأرقام و _ فقط", "Nicht angemeldet": "غير مسجّل الدخول", "Niederlage": "هزيمة", "Noch keine Freunde. Füge oben jemanden hinzu.": "لا يوجد أصدقاء بعد. أضف شخصًا من الأعلى.", "Nochmal": "مرة أخرى", "Nächste Welle: ": "الموجة التالية: ", "Nächster": "الأقرب", "Nächstes Level": "المستوى التالي", "Oder mit Code beitreten:": "أو انضم باستخدام رمز:", "Online nicht erreichbar": "لا يمكن الاتصال بالإنترنت", "Online-Funktionen sind noch nicht eingerichtet.": "ميزات الإنترنت لم يتم إعدادها بعد.", "Panzer-Welle": "موجة المدرّعين", "Passwort": "كلمة المرور", "Passwort: mindestens 6 Zeichen": "كلمة المرور: 6 أحرف على الأقل", "Raum erstellen": "إنشاء غرفة", "Raum nicht gefunden": "الغرفة غير موجودة", "Raum verlassen": "مغادرة الغرفة", "Raum-Code": "رمز الغرفة", "Recycler": "آلة التدوير", "Registrieren": "تسجيل جديد", "Schaden +{p}% · Reichweite +{r} Felder": "الضرر +{p}% · المدى +{r} خانة", "Schaden {d} · Tempo {r}/s · Reichweite {g}": "الضرر {d} · السرعة {r}/ث · المدى {g}", "Schließen": "إغلاق", "Schrott": "الخردة", "Schrott nach jeder Welle: +{n}": "خردة بعد كل موجة: +{n}", "Schwer": "صعب", "Schütze": "الرامي", "Sieg!": "انتصار!", "Silber": "فضي", "Solo": "فردي", "Spiel starten": "بدء اللعبة", "Spielen": "لعب", "Spieler nicht gefunden": "اللاعب غير موجود", "Spieler {a} / {b}": "اللاعبون {a} / {b}", "Spielername": "اسم اللاعب", "Spielstand zurücksetzen": "إعادة ضبط التقدم", "Sprache": "اللغة", "Sprinter": "العدّاء", "Start": "ابدأ", "Starten": "ابدأ", "Stufe {a} / {b}": "الرتبة {a} / {b}", "Stufe {n}": "الرتبة {n}", "Stärkster": "الأقوى", "Team-Raum": "غرفة الفريق", "Tempo {n}×": "السرعة {n}×", "Tippe auf ein freies Feld.": "اضغط على خانة فارغة.", "Trage die Supabase-Daten oben im Skript ein (ZB_CONFIG).": "أدخل بيانات Supabase في أعلى السكربت (ZB_CONFIG).", "Trio": "ثلاثي", "Verbessere deine Maschinen dauerhaft. Jede Stufe erhöht Schaden, Reichweite und Tempo.": "طوّر آلاتك بشكل دائم. كل مستوى يزيد الضرر والمدى والسرعة.", "Verbessern · ◆ {c}": "ترقية · ◆ {c}", "Verbindung zum Host verloren": "انقطع الاتصال بالمضيف", "Verbrannte Wüste": "الصحراء المحترقة", "Verkaufen +{n}": "بيع +{n}", "Verlangsamt alle Zombies in Reichweite": "يبطئ كل الزومبي في المدى", "Verlangsamt {p}%": "يبطئ {p}%", "Version {v}": "الإصدار {v}", "Verteidige das Ziegeldorf mit Maschinen": "دافع عن القرية الحجرية بالآلات", "Vibration": "الاهتزاز", "Vollbild": "ملء الشاشة", "Waffengeräusche": "أصوات الأسلحة", "Warte auf den Host…": "بانتظار المضيف…", "Weit und schnell, ein Ziel": "مدى بعيد وسريع، هدف واحد", "Weiterspielen": "استئناف", "Welle": "الموجة", "Welle {a} von {b}": "الموجة {a} من {b}", "Welle {n}": "الموجة {n}", "Welle {n} geschafft +{g}": "تم اجتياز الموجة {n} +{g}", "Welle {n} läuft · noch {z} Zombies": "الموجة {n} جارية · متبقي {z} زومبي", "Welle {n} starten": "ابدأ الموجة {n}", "Wellen 1–{n}": "الموجات 1–{n}", "Wellen ohne Ende. Alle 20 Wellen kommt ein Boss. Diamanten gibt es für geschaffte Wellen und besiegte Bosse.": "موجات بلا نهاية. يظهر زعيم كل 20 موجة. تحصل على الألماس مقابل الموجات المنجزة والزعماء المهزومين.", "Werkstatt": "الورشة", "Wiederholen": "إعادة", "Wirklich alles löschen? Nochmal tippen": "هل تريد حذف كل شيء؟ اضغط مرة أخرى", "Ziel: {m}": "الهدف: {m}", "Zombie": "زومبي", "Zombie Bollwerk": "حصن الزومبي", "Zombie-Geräusche": "أصوات الزومبي", "Zu viele Versuche, bitte kurz warten": "محاولات كثيرة، يرجى الانتظار قليلًا", "Zu viele Zombies haben das Dorf erreicht.": "وصل عدد كبير من الزومبي إلى القرية.", "Zum Zusammenspielen musst du angemeldet sein.": "يجب تسجيل الدخول للعب معًا.", "Zur Lobby": "إلى الردهة", "Zurück": "رجوع", "Maschinengewehr": "المدفع الرشاش", "Raketenwerfer": "قاذف الصواريخ", "Laser-Turm": "برج الليزر", "Gift-Sprüher": "رشاش السم", "Minen-Maschine": "آلة الألغام", "Rückstoß-Turm": "برج الارتداد", "Bohr-Maschine": "آلة الحفر", "Extrem schnelle Schüsse, wenig Schaden pro Treffer": "طلقات سريعة جدًا وضرر قليل لكل إصابة", "Schnelle Rakete mit kleinem Explosionsradius": "صاروخ سريع بنطاق انفجار صغير", "Strahl trifft alle Zombies in einer Linie": "شعاع يصيب كل الزومبي في خط واحد", "Vergiftet Zombies, Schaden über Zeit ignoriert Panzerung": "يسمّم الزومبي، ضرر مستمر يتجاهل الدروع", "Legt Minen auf den Weg, die beim Betreten explodieren": "يزرع ألغامًا على الطريق تنفجر عند المرور", "Stößt Zombies auf dem Weg zurück": "يدفع الزومبي إلى الخلف على الطريق", "Fördert nach jeder Welle viel Schrott": "ينتج الكثير من الخردة بعد كل موجة", "Minen {n}": "ألغام {n}", "Rückstoß {n} Felder": "ارتداد {n} خانة", "PvP": "لاعب ضد لاعب", "PvP-Raum": "غرفة المواجهة", "Du": "أنت", "Bitte Handy drehen": "يرجى تدوير الهاتف", "Duell gegen {name}": "مبارزة ضد {name}", "Duell gegen einen Freund": "مبارزة ضد صديق", "Dein Gegner ist gefallen!": "لقد سقط خصمك!", "Dein Gegner hat das Spiel verlassen": "غادر خصمك اللعبة", "{name} fordert dich zu einem PvP-Duell heraus.": "{name} يتحداك في مبارزة.", "Beide spielen dieselben Wellen auf derselben Karte. Der Bildschirm ist geteilt: links du, rechts dein Gegner. Die Wellen laufen automatisch mit 3-facher Geschwindigkeit. Wer zuerst fällt, verliert. Der Gewinner bekommt 10 Diamanten.": "يلعب الاثنان نفس الموجات على نفس الخريطة. الشاشة مقسّمة: أنت على اليسار وخصمك على اليمين. تعمل الموجات تلقائيًا بسرعة ثلاثة أضعاف. من يسقط أولًا يخسر. الفائز يحصل على 10 ألماسات.", "Shop": "المتجر", "Inventar": "المخزون", "Kaufen": "شراء", "Gekauft": "تم الشراء", "Abnehmen": "إزالة", "Aufnehmen": "تجهيز", "Verfügbar": "المتاح", "Ausgerüstet {a} / {b}": "مجهّز {a} / {b}", "Kaufe neue Einheiten mit Diamanten. Danach rüstest du sie im Inventar aus.": "اشترِ وحدات جديدة بالألماس. ثم جهّزها في المخزون.", "Pro Runde sind nur {n} Einheiten erlaubt. Tausche sie hier aus.": "يُسمح بـ {n} وحدات فقط في كل جولة. بدّلها هنا.", "Keine weiteren Einheiten. Im Shop gibt es neue.": "لا توجد وحدات أخرى. في المتجر وحدات جديدة.", "Scharfschütze": "القناص", "Flammenwerfer": "قاذف اللهب", "Mörser": "الهاون", "Reparatur-Bot": "روبوت الإصلاح", "Signalturm": "برج الإشارة", "Riesige Reichweite, hoher Schaden, langsam": "مدى هائل وضرر عالٍ وبطيء", "Kurze Reichweite, brennt alle Ziele nieder": "مدى قصير، يحرق كل الأهداف", "Sehr weit, großer Flächenschaden": "مدى بعيد جدًا وضرر كبير في منطقة", "Heilt nach jeder Welle Leben des Dorfes": "يشفي أرواح القرية بعد كل موجة", "Verstärkt Einheiten in der Nähe": "يقوّي الوحدات القريبة", "Heilt {n} Leben pro Welle": "يشفي {n} أرواح كل موجة", "Verstärkt Einheiten im Umkreis um {p}%": "يقوّي الوحدات القريبة بنسبة {p}%", "Reichweite {g}": "المدى {g}", "Gespeicherte Teamrunden": "جولات الفريق المحفوظة", "Warte auf Mitspieler…": "بانتظار اللاعبين…", "Noch {n} s": "متبقي {n} ث", "Niemand ist gekommen. Die gespeicherte Runde bleibt erhalten.": "لم يحضر الجميع. الجولة المحفوظة باقية.", "Mit: {list}": "مع: {list}", "Alle Spieler müssen dabei sein, um fortzusetzen.": "يجب أن يكون جميع اللاعبين حاضرين للمتابعة.", "Du bist jetzt der Host": "أنت الآن المضيف", "Gespeicherte Runden": "الجولات المحفوظة", "Speichern": "حفظ", "Gespeichert": "تم الحفظ", "Zurückziehen": "سحب", "bis": "حتى", "offline": "غير متصل", "online": "متصل", "{name} lädt dich zu einem Infinity-Spiel ein ({n} Spieler).": "{name} يدعوك إلى لعبة لا نهائية ({n} لاعبين).", "{n} Diamanten": "{n} ألماس", "{n} Leben": "{n} أرواح", "Level-Belohnung: {n}": "مكافأة المستوى: {n}", "Wellen geschafft: {n}": "الموجات المنجزة: {n}"}};
 /* ---------- Online: Konto, Freunde, Team-Spiel (Supabase) ---------- */
 /* Hier deine Supabase-Daten eintragen (Project Settings > API). Leer lassen = nur Offline-Spiel. */
 const ZB_CONFIG={url:'https://lnraxjnvxojclknrlaiz.supabase.co',key:'sb_publishable_U9SvkYGeQOBOLlAXM1f2yA_-Am6gdKx',emailDomain:'zombie-bollwerk.game'};
@@ -881,33 +1053,53 @@ function netRoomOpen(code,host,cap){
  const ch=NET.sb.channel('room:'+code,{config:{broadcast:{self:false},presence:{key:NET.user.id}}});
  const R=NET.room={code,host,cap,ch,players:[],started:false,seen:false};
  ch.on('presence',{event:'sync'},()=>{
-   const st=ch.presenceState();R.players=Object.keys(st).map(id=>({id,name:st[id][0].name,host:!!st[id][0].host,cap:st[id][0].cap})).sort((a,b)=>(b.host-a.host)||a.name.localeCompare(b.name));
+   const st=ch.presenceState();R.players=Object.keys(st).map(id=>({id,name:st[id][0].name,host:!!st[id][0].host,cap:st[id][0].cap,code:st[id][0].code})).sort((a,b)=>(b.host-a.host)||a.name.localeCompare(b.name));
    const h=R.players.find(p=>p.host);if(h){R.seen=true;R.cap=h.cap||R.cap}
    if(!R.host&&R.seen&&!h){
-     if(R.started&&G&&G.net&&!G.over){const el=[...R.players].sort((a,b)=>a.id<b.id?-1:1)[0];if(!el||el.id===NET.user.id)becomeHost()}
+     if(R.started&&G&&G.net&&!G.over&&!G.pvp){const el=[...R.players].sort((a,b)=>a.id<b.id?-1:1)[0];if(!el||el.id===NET.user.id)becomeHost()}
      else if(!R.started&&!R.resume)roomClosed();
    }
    if(R.resume)resumeCheck();
    roomUpdate()})
   .on('broadcast',{event:'act'},m=>{if(R.host&&G&&G.net&&G.net.role==='host')netAction(m.payload)})
-  .on('broadcast',{event:'snap'},m=>{if(!R.host)applySnap(m.payload)})
+  .on('broadcast',{event:'snap'},m=>{if(G&&G.pvp)oppSnap(m.payload);else if(!R.host)applySnap(m.payload)})
   .on('broadcast',{event:'start'},m=>{if(!R.host)guestStart(m.payload)})
-  .on('broadcast',{event:'end'},m=>{if(!R.host)guestEnd(m.payload)})
+  .on('broadcast',{event:'end'},m=>{if(G&&G.pvp)pvpEnd(m.payload);else if(!R.host)guestEnd(m.payload)})
   .subscribe(st=>{if(st==='SUBSCRIBED')ch.track({name:NET.name,host,cap})});
  if(!host)setTimeout(()=>{if(NET.room===R&&!R.seen&&!R.resume)roomClosed('Raum nicht gefunden')},5000);
  return R;
 }
+function pvpFS(){try{const d=document.documentElement;const p=(!document.fullscreenElement&&d.requestFullscreen)?d.requestFullscreen():Promise.resolve();p.then(()=>screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape')).catch(()=>{})}catch(e){}}
+function newOpp(){return{mode:'endless',lvl:G.lvl,diff:G.diff,team:1,pvp:true,wave:0,active:false,q:[],wt:0,z:[],tw:[],pr:[],fx:[],gold:0,lives:0,net:{role:'guest',last:0},evq:[],tid:0,speed:1,paused:false,over:false,sel:null,build:null,time:0,dia:0,groan:0,kills:0,hover:null,banner:0,bossWave:false,epic:false,id:0,shake:0,loadout:[],mines:[]}}
+function pvpInit(R){
+ O=newOpp();oppLast=performance.now();G.pvpT=-15;G.speed=3;G.oppGone=0;
+ const me=NET.user&&NET.user.id,op=R&&R.players.find(p=>p.id!==me);oppName=op?op.name:'?';
+ document.body.classList.add('pvp');fit();banner('Duell gegen {name}',false,{name:oppName});
+}
+function oppSnap(p){if(!O||!G||!G.pvp)return;const g0=G;G=O;try{applySnap(p)}finally{G=g0}O.net.last=0;oppLast=performance.now()}
+function pvpEnd(p){if(G&&G.pvp&&!G.over&&p&&p.pvpWin)endGame(true,'Dein Gegner ist gefallen!',true)}
 function becomeHost(){
  const R=NET.room;if(!R||R.host||!G||!G.net)return;
  R.host=true;G.net.role='host';
  if(G.active)G.wave=Math.max(0,G.wave-1);
- G.active=false;G.z=[];G.q=[];G.pr=[];G.sel=null;G.tid=Math.max(0,...G.tw.map(t=>t.id||0));G.id=(G.id||0)+100000;G.evq=[];
+ G.active=false;G.z=[];G.q=[];G.pr=[];G.mines=[];G.sel=null;G.tid=Math.max(0,...G.tw.map(t=>t.id||0));G.id=(G.id||0)+100000;G.evq=[];
  try{R.ch.track({name:NET.name,host:true,cap:R.cap})}catch(e){}
- banner('Du bist jetzt der Host',false);saveRun();
+ banner('Du bist jetzt der Host',false);saveRun();beaconOpen();
 }
 /* Gespeicherte Teamrunde: alle muessen im Warteraum sein */
+function beaconOpen(){
+ const R=NET.room;if(!R||!R.host||!G||!G.slot||!NET.sb||NET.beacon||R.code==='R'+G.slot)return;
+ const ch=NET.sb.channel('room:R'+G.slot,{config:{presence:{key:NET.user.id}}});NET.beacon=ch;
+ ch.subscribe(st=>{if(st==='SUBSCRIBED')ch.track({name:NET.name,host:true,code:R.code,cap:R.cap})});
+}
+function beaconClose(){if(NET.beacon){try{NET.sb.removeChannel(NET.beacon)}catch(e){}NET.beacon=null}}
 function resumeCheck(){
  const R=NET.room;if(!R||!R.resume||R.started)return;
+ const hp=R.players.find(p=>p.host&&p.id!==NET.user.id);
+ if(hp){/* Die Runde laeuft schon: einfach wieder beitreten */
+  R.started=true;clearInterval(R.tm);const r=R.resume,n=r.members.length;
+  if(hp.code){const R2=netRoomOpen(hp.code,false,n);R2.started=true}
+  closeModal2();beginGame('endless',r.lvl,r.diff,null,{role:'guest',team:n});G.slot=r.id;G.tm={members:r.members,names:r.names};return}
  const m=R.resume.members;if(!m.every(id=>R.players.some(p=>p.id===id)))return;
  const el=[...m].sort()[0];if(el!==NET.user.id)return;
  R.started=true;R.host=true;clearInterval(R.tm);
@@ -925,7 +1117,7 @@ function resumeJoin(r){
 }
 function netLeaveRoom(){
  const R=NET.room;if(!R)return;
- try{if(R.host&&G&&G.net&&!G.over)saveRun();clearInterval(R.tm);NET.sb.removeChannel(R.ch)}catch(e){}
+ try{if(G&&G.pvp&&!G.over)netSend('end',{pvpWin:true});if(R.host&&G&&G.net&&!G.over&&!G.pvp)saveRun();clearInterval(R.tm);beaconClose();NET.sb.removeChannel(R.ch)}catch(e){}
  NET.room=null;
 }
 function netSend(event,payload){const R=NET.room;if(!R)return;try{R.ch.send({type:'broadcast',event,payload})}catch(e){}}
@@ -944,7 +1136,7 @@ function buildSnap(){
  return{g:Math.floor(G.gold),l:G.lives,w:G.wave,a:G.active?1:0,bw:G.bossWave?1:0,e:G.epic?1:0,s:+G.shake.toFixed(2),d:G.dia,
   tw:G.tw.map(t=>[t.id,TKEYS.indexOf(t.t),Math.round(t.x),Math.round(t.y),t.l,t.tm,Math.round(t.ang*100),t.sp,t.o||0]),
   z:G.z.map(z=>[z.id,ZK.indexOf(z.ty),z.tier,Math.round(z.x),Math.round(z.y),Math.round(z.a*100),Math.round(z.hp),Math.round(z.max),z.slow>0?1:0]),
-  pr:G.pr.map(p=>[p.k==='c'?1:0,Math.round(p.x),Math.round(p.y)]),ev};
+  pr:G.pr.map(p=>[p.k==='c'?1:0,Math.round(p.x),Math.round(p.y)]),mn:(G.mines||[]).map(m=>[Math.round(m.x),Math.round(m.y)]),ev};
 }
 function applySnap(s){
  if(!G||!G.net||G.net.role!=='guest'||G.over||!s)return;
@@ -957,6 +1149,7 @@ function applySnap(s){
   if(!z)z={id:a[0],ty,tier:a[2],sz:b.sz,spd:b.spd*T*MAP.P.spd,ph:Math.random()*6,boss:!!b.boss,fl:0,x:a[3],y:a[4]};
   z.tx=a[3];z.tyy=a[4];z.a=a[5]/100;z.hp=a[6];z.max=a[7];z.slow=a[8]?.4:0;return z});
  G.q=[];G.pr=s.pr.map(a=>({k:a[0]?'c':'b',x:a[1],y:a[2]}));
+ G.mines=(s.mn||[]).map(a=>({x:a[0],y:a[1]}));
  (s.ev||[]).forEach(netEvent);
  G.net.last=performance.now();
 }
@@ -966,6 +1159,7 @@ function netEvent(e){
  else if(e.k==='banner')banner(e.key,e.b,e.p);
  else if(e.k==='burst')burst(e.x,e.y,e.c,e.n,e.sp);
  else if(e.k==='confetti')confetti();
+ else if(e.k==='dia'){S.dia+=(e.n|0);save()}
  else if(e.life!==undefined)G.fx.push(e);
 }
 function guestStep(dt){
@@ -978,8 +1172,9 @@ function guestStep(dt){
  if(G.net.last&&performance.now()-G.net.last>12000&&!G.over){G.net.last=0;endGame(false,'Verbindung zum Host verloren',true)}
 }
 function guestStart(p){
- if(G&&G.net&&G.net.role==='guest')return;
+ if(G&&G.net&&(G.net.role==='guest'||G.net.role==='pvp'))return;
  const R=NET.room;if(R)R.started=true;
+ if(p.pvp){closeModal2();beginGame('endless',p.ch,p.diff,null,{role:'pvp',team:1,pvp:true});pvpInit(R);return}
  closeModal2();clearInterval(R&&R.tm);beginGame('endless',p.ch,p.diff,null,{role:'guest',team:p.team});if(p.tid){G.slot=p.tid;G.tm={members:p.members,names:p.names}}
 }
 function guestEnd(p){
@@ -991,7 +1186,7 @@ function guestEnd(p){
 let LANG='de';
 function t(s,v){let r=s;if(LANG!=='de'&&typeof I18N!=='undefined'&&I18N[LANG]&&I18N[LANG][s]!==undefined)r=I18N[LANG][s];if(v)r=r.replace(/\{(\w+)\}/g,(m,k)=>v[k]!==undefined?v[k]:m);return r}
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const STATIC=[['lobbyTitle','Zombie Bollwerk'],['lobbySub','Verteidige das Ziegeldorf mit Maschinen'],['bStart','Start'],['bWork','Werkstatt'],['bShopPg','Shop'],['bInv','Inventar'],['bFriends','Freundesliste'],['bEndless','Infinity-Modus'],['bInfo','Infos'],['lobbySet','Einstellungen'],['bSet','Einstellungen'],['lbLives','Leben'],['lbGold','Schrott'],['lbUnits','Einheiten'],['lbDia','Diamanten']];
+const STATIC=[['lobbyTitle','Zombie Bollwerk'],['lobbySub','Verteidige das Ziegeldorf mit Maschinen'],['bStart','Start'],['bWork','Werkstatt'],['bShopPg','Shop'],['bPvp','PvP'],['rotHint','Bitte Handy drehen'],['bInv','Inventar'],['bFriends','Freundesliste'],['bEndless','Infinity-Modus'],['bInfo','Infos'],['lobbySet','Einstellungen'],['bSet','Einstellungen'],['lbLives','Leben'],['lbGold','Schrott'],['lbUnits','Einheiten'],['lbDia','Diamanten']];
 function applyLook(){
  LANG=(S.set&&S.set.lang)||'de';const h=document.documentElement;
  h.lang=LANG;h.dir=LANG==='ar'?'rtl':'ltr';h.dataset.theme=S.set.theme==='light'?'light':'dark';
@@ -1001,17 +1196,18 @@ function applyLook(){
 }
 function rerender(){
  applyLook();refreshLobby();
- if(!$('levels').hidden)renderLevels();if(!$('workshop').hidden)renderWorkshop();if(!$('info').hidden)renderInfo();if(!$('friends').hidden)renderFriends();if(!$('shopPg').hidden)renderShopPg();if(!$('invPg').hidden)renderInv();
+ if(!$('levels').hidden)renderLevels();if(!$('workshop').hidden)renderWorkshop();if(!$('info').hidden)renderInfo();if(!$('friends').hidden)renderFriends();if(!$('shopPg').hidden)renderShopPg();if(!$('invPg').hidden)renderInv();if(!$('pvpPg').hidden)renderPvp();
  dockKey='';$('preview').dataset.k='';
 }
 const tn=k=>t(TW[k].n),td=k=>t(TW[k].d);
 /* ---------- Oberfläche ---------- */
-const SCREENS=['lobby','levels','workshop','info','friends','shopPg','invPg','game'];
+const SCREENS=['lobby','levels','workshop','info','friends','shopPg','invPg','pvpPg','game'];
+const PW=2*W+16;let O=null,oppLast=0,oppName='';
 let selDiff='medium',mode='level',team=1,roomUI=false;
-function show(n){SCREENS.forEach(s=>$(s).hidden=s!==n);window.scrollTo(0,0);if(n==='lobby')refreshLobby();document.body.classList.toggle('ingame',n==='game');if(n==='game')fit()}
+function show(n){SCREENS.forEach(s=>$(s).hidden=s!==n);window.scrollTo(0,0);if(n==='lobby')refreshLobby();document.body.classList.toggle('ingame',n==='game');if(n!=='game')document.body.classList.remove('pvp');if(n==='game')fit()}
 let PORT=false;
-function fit(){const g=$('game');if(g.hidden)return;const st=g.querySelector('.stage'),aw=st.clientWidth,ah=st.clientHeight;PORT=ah>aw;
- const ww=PORT?H:W,wh=PORT?W:H,k=Math.min(aw/ww,ah/wh);
+function fit(){const g=$('game');if(g.hidden)return;const st=g.querySelector('.stage'),aw=st.clientWidth,ah=st.clientHeight,pv=!!(G&&G.pvp);PORT=pv?false:ah>aw;
+ const ww=PORT?H:(pv?PW:W),wh=PORT?W:H,k=Math.min(aw/ww,ah/wh);
  if(cv.width!==ww*2||cv.height!==wh*2){cv.width=ww*2;cv.height=wh*2}
  cv.style.width=Math.floor(ww*k)+'px';cv.style.height=Math.floor(wh*k)+'px'}
 window.addEventListener('resize',fit);window.addEventListener('orientationchange',()=>setTimeout(fit,150));
@@ -1050,11 +1246,11 @@ function renderLevels(){
 }
 function renderWorkshop(){
  let h='<div class="top"><h2>'+t('Werkstatt')+'</h2><div class="seg"><span class="dia" style="align-self:center">◆ '+t('{n} Diamanten',{n:S.dia})+'</span><button class="btn sm" data-a="back2">'+t('Zurück')+'</button></div></div><div class="mute">'+t('Verbessere deine Maschinen dauerhaft. Jede Stufe erhöht Schaden, Reichweite und Tempo.')+'</div><div class="grid">';
- TKEYS.filter(owned).forEach(k=>{const u=S.up[k],cost=3+2*u,max=u>=10;
-  h+='<div class="card"><div style="display:flex;gap:10px;align-items:center"><img src="'+ICON[k]+'" alt="" style="width:44px;height:44px;border-radius:6px;background:#2c3b27"><div><h3>'+tn(k)+'</h3><div class="mute">'+t('Stufe {a} / {b}',{a:u,b:10})+'</div></div></div><div class="mute">'+td(k)+'</div><div class="mute">'+(k==='mine'?t('Einkommen +{p}%',{p:Math.round(u*10)}):(k==='medic'||k==='beacon')?t('Stufe {a} / {b}',{a:u,b:10}):t('Schaden +{p}% · Reichweite +{r} Felder',{p:Math.round(u*10),r:(u*.03).toFixed(2)}))+'</div><button class="btn" data-a="up" data-v="'+k+'"'+(max||S.dia<cost?' disabled':'')+'>'+(max?t('Maximal'):t('Verbessern · ◆ {c}',{c:cost}))+'</button></div>'});
+ TKEYS.filter(owned).forEach(k=>{const u=S.up[k],cost=5+4*u,max=u>=10;
+  h+='<div class="card"><div style="display:flex;gap:10px;align-items:center"><img src="'+ICON[k]+'" alt="" style="width:44px;height:44px;border-radius:6px;background:#2c3b27"><div><h3>'+tn(k)+'</h3><div class="mute">'+t('Stufe {a} / {b}',{a:u,b:10})+'</div></div></div><div class="mute">'+td(k)+'</div><div class="mute">'+((k==='mine'||k==='drill')?t('Einkommen +{p}%',{p:Math.round(u*10)}):(k==='medic'||k==='beacon')?t('Stufe {a} / {b}',{a:u,b:10}):t('Schaden +{p}% · Reichweite +{r} Felder',{p:Math.round(u*10),r:(u*.03).toFixed(2)}))+'</div><button class="btn" data-a="up" data-v="'+k+'"'+(max||S.dia<cost?' disabled':'')+'>'+(max?t('Maximal'):t('Verbessern · ◆ {c}',{c:cost}))+'</button></div>'});
  $('workshop').innerHTML=h+'</div>';
 }
-function unitFacts(k){const d=TW[k];if(k==='mine')return'';if(k==='medic')return t('Heilt {n} Leben pro Welle',{n:1});if(k==='beacon')return t('Verstärkt Einheiten im Umkreis um {p}%',{p:18})+' · '+t('Reichweite {g}',{g:d.range});return t('Schaden {d} · Tempo {r}/s · Reichweite {g}',{d:d.dmg,r:(1/d.rate).toFixed(1),g:d.range})}
+function unitFacts(k){const d=TW[k];if(k==='mine'||k==='drill')return'';if(k==='medic')return t('Heilt {n} Leben pro Welle',{n:1});if(k==='beacon')return t('Verstärkt Einheiten im Umkreis um {p}%',{p:18})+' · '+t('Reichweite {g}',{g:d.range});return t('Schaden {d} · Tempo {r}/s · Reichweite {g}',{d:d.dmg,r:(1/d.rate).toFixed(1),g:d.range})}
 function unitCard(k,btn){return '<div class="card"><div style="display:flex;gap:10px;align-items:center"><img src="'+ICON[k]+'" alt="" style="width:52px;height:52px;border-radius:6px;background:#2c3b27"><div><h3>'+tn(k)+'</h3><div class="mute">'+td(k)+'</div></div></div><div class="mute">'+unitFacts(k)+'</div>'+btn+'</div>'}
 function renderShopPg(){
  const ks=TKEYS.filter(k=>TW[k].dia);
@@ -1068,6 +1264,16 @@ function renderInv(){
  h+='<h3 style="margin:12px 0 6px">'+t('Ausgerüstet {a} / {b}',{a:L.length,b:LOADMAX})+'</h3><div class="grid">'+L.map(k=>unitCard(k,'<button class="btn" data-a="invDel" data-v="'+k+'"'+(L.length<=1?' disabled':'')+'>'+t('Abnehmen')+'</button>')).join('')+'</div>';
  h+='<h3 style="margin:12px 0 6px">'+t('Verfügbar')+'</h3>'+(rest.length?'<div class="grid">'+rest.map(k=>unitCard(k,'<button class="btn main" data-a="invAdd" data-v="'+k+'"'+(L.length>=LOADMAX?' disabled':'')+'>'+t('Aufnehmen')+'</button>')).join('')+'</div>':'<div class="mute">'+t('Keine weiteren Einheiten. Im Shop gibt es neue.')+'</div>');
  $('invPg').innerHTML=h;
+}
+function renderPvp(){
+ const D=DIFF[selDiff];
+ let h='<div class="top"><h2>PvP</h2><button class="btn sm" data-a="back">'+t('Zurück')+'</button></div>'+diffSeg();
+ h+='<div class="seg">'+CH.map((c,i)=>'<button class="btn sm'+(endCh===i?' on':'')+'" data-a="pchap" data-v="'+i+'">'+t('Kapitel {n}',{n:i+1})+' · '+t(c.n)+'</button>').join('')+'</div>';
+ h+='<div class="card"><h3>'+t('Duell gegen einen Freund')+'</h3><div class="mute">'+t('Beide spielen dieselben Wellen auf derselben Karte. Der Bildschirm ist geteilt: links du, rechts dein Gegner. Die Wellen laufen automatisch mit 3-facher Geschwindigkeit. Wer zuerst fällt, verliert. Der Gewinner bekommt 10 Diamanten.')+'</div>';
+ if(!NET.cfg)h+='<div class="mute">'+t('Online-Funktionen sind noch nicht eingerichtet.')+'</div>';
+ else if(!NET.user)h+='<div class="mute">'+t('Zum Zusammenspielen musst du angemeldet sein.')+'</div><button class="btn main" data-a="auth">'+t('Anmelden')+'</button>';
+ else h+='<button class="btn main" data-a="pvpCreate">'+t('Raum erstellen')+'</button><div class="mute">'+t('Oder mit Code beitreten:')+'</div><div class="seg"><input id="pvpCode" class="inp" maxlength="5" placeholder="'+t('Code')+'" autocapitalize="characters" style="width:120px;text-transform:uppercase"><button class="btn" data-a="pvpJoin">'+t('Beitreten')+'</button></div><div class="mute" id="pvpMsg"></div>';
+ $('pvpPg').innerHTML=h+'</div>';
 }
 function renderInfo(){$('info').innerHTML='<div class="top"><h2>'+t('Infos')+'</h2><button class="btn sm" data-a="back">'+t('Zurück')+'</button></div><div class="card"><h3>'+t('Version {v}',{v:'1.1.2'})+'</h3></div>'}
 let friendMsg='';
@@ -1084,7 +1290,7 @@ function renderFriends(){
  $('friends').innerHTML=h;
 }
 function beginGame(md,lvl,diff,restore,net){
- audioInit();newGame(md,lvl,diff,restore,net);buildBg(BG,0);buildBg(BGP,-Math.PI/2);dockKey='';shopOpen=false;show('game');
+ audioInit();newGame(md,lvl,diff,restore,net);buildBg(BG,0);buildBg(BGP,-Math.PI/2);dockKey='';shopOpen=false;document.body.classList.toggle('pvp',!!(net&&net.pvp));show('game');
  banner(md==='endless'?'Infinity-Modus':CH[LEVELS[lvl-1].ch].n+' '+LEVELS[lvl-1].loc,false);
 }
 /* Aktionen (Mitspieler schicken sie an den Host) */
@@ -1102,7 +1308,7 @@ function hud(){
  $('hWave').textContent=G.mode==='endless'?G.wave:G.wave+' / '+totalWaves();
  $('hDia').textContent=G.dia;$('hUnits').textContent=ownCount(myIdx())+' / '+maxU();
  const b=$('bWave');b.disabled=G.active||G.over;b.textContent=t('Welle {n} starten',{n:G.wave+1});
- const sp=$('bSpeed');sp.textContent=t('Tempo {n}×',{n:G.speed});sp.hidden=isGuest();
+ const sp=$('bSpeed');sp.textContent=t('Tempo {n}×',{n:G.speed});sp.hidden=isGuest()||G.pvp;$('bWave').hidden=!!G.pvp;
  let p='';
  if(G.build)p='<b>'+tn(G.build)+'</b>: '+td(G.build)+'. '+t('Tippe auf ein freies Feld.')+' <button class="btn sm" data-a="cancel">'+t('Abbrechen')+'</button>';
  else if(G.active)p=t('Welle {n} läuft · noch {z} Zombies',{n:G.wave,z:G.z.length+G.q.length});
@@ -1118,13 +1324,15 @@ function dock(){
  const el=$('dock');
  if(s){
   const st=tStats(s);let stats;
-  if(s.t==='mine')stats=t('Schrott nach jeder Welle: +{n}',{n:st.inc});
+  if(s.t==='mine'||s.t==='drill')stats=t('Schrott nach jeder Welle: +{n}',{n:st.inc});
+  else if(s.t==='minelayer')stats=t('Schaden {d} · Tempo {r}/s · Reichweite {g}',{d:Math.round(st.dmg),r:(1/st.rate).toFixed(1),g:(st.range/T).toFixed(1)})+' · '+t('Minen {n}',{n:st.maxm});
+  else if(s.t==='magnet')stats=t('Rückstoß {n} Felder',{n:(st.push/T).toFixed(1)})+' · '+t('Reichweite {g}',{g:(st.range/T).toFixed(1)});
   else if(s.t==='medic')stats=t('Heilt {n} Leben pro Welle',{n:st.heal});
   else if(s.t==='beacon')stats=t('Verstärkt Einheiten im Umkreis um {p}%',{p:Math.round((st.buff-1)*100)})+' · '+t('Reichweite {g}',{g:(st.range/T).toFixed(1)});
-  else stats=t('Schaden {d} · Tempo {r}/s · Reichweite {g}',{d:Math.round(st.dmg),r:(1/st.rate).toFixed(1),g:(st.range/T).toFixed(1)})+(s.t==='frost'?' · '+t('Verlangsamt {p}%',{p:Math.round(st.slow*100)}):'')+((s.t==='cannon'||s.t==='mortar')?' · '+t('Fläche {n}',{n:(st.splash/T).toFixed(1)}):'');
+  else stats=t('Schaden {d} · Tempo {r}/s · Reichweite {g}',{d:Math.round(st.dmg),r:(1/st.rate).toFixed(1),g:(st.range/T).toFixed(1)})+(s.t==='frost'?' · '+t('Verlangsamt {p}%',{p:Math.round(st.slow*100)}):'')+((s.t==='cannon'||s.t==='mortar'||s.t==='rocket')?' · '+t('Fläche {n}',{n:(st.splash/T).toFixed(1)}):'');
   el.innerHTML='<div class="info"><div class="t"><h3>'+tn(s.t)+' · '+t('Stufe {n}',{n:s.l+1})+'</h3><div class="mute">'+stats+'</div></div><div class="seg">'+
    (s.l<4?'<button class="btn sm main" data-a="tup"'+(g<upCost(s)?' disabled':'')+'>'+t('Aufwerten · {c}',{c:upCost(s)})+'</button>':'<button class="btn sm" disabled>'+t('Max. Stufe')+'</button>')+
-   (s.t==='mine'||s.t==='blade'||s.t==='frost'||s.t==='flame'||s.t==='medic'||s.t==='beacon'?'':'<button class="btn sm" data-a="tm">'+t('Ziel: {m}',{m:t(TMN[s.tm])})+'</button>')+
+   (s.t==='mine'||s.t==='blade'||s.t==='frost'||s.t==='flame'||s.t==='medic'||s.t==='beacon'||s.t==='drill'||s.t==='magnet'||s.t==='poison'||s.t==='minelayer'?'':'<button class="btn sm" data-a="tm">'+t('Ziel: {m}',{m:t(TMN[s.tm])})+'</button>')+
    '<button class="btn sm bad" data-a="sell">'+t('Verkaufen +{n}',{n:Math.round(s.sp*.65)})+'</button><button class="btn sm" data-a="desel">'+t('Schließen')+'</button></div></div>';
  }else el.innerHTML='';
  $('shopBtn').textContent=shopOpen?t('Schließen')+' ▼':t('Einheiten')+' ▲';
@@ -1168,7 +1376,7 @@ function showResult(){
 function roomUpdate(){
  if(!roomUI||!NET.room)return;const R=NET.room,pl=R.players;
  if(R.resume){const m=R.resume.members;$('box').innerHTML='<h2>'+t('Team-Raum')+'</h2><div class="mute">'+t('Alle Spieler müssen dabei sein, um fortzusetzen.')+'</div><div class="mute">'+t('Welle {n}',{n:R.resume.wave+1})+' · '+t('Spieler {a} / {b}',{a:m.filter(id=>pl.some(p=>p.id===id)).length,b:m.length})+'</div>'+m.map(id=>{const on=pl.some(p=>p.id===id);return '<div class="frow"><span class="dot'+(on?' on':'')+'"></span><b>'+esc((R.resume.names||{})[id]||'?')+'</b></div>'}).join('')+'<div class="mute">'+t('Warte auf Mitspieler…')+' '+t('Noch {n} s',{n:Math.max(0,Math.ceil((R.deadline-Date.now())/1000))})+'</div><button class="btn" data-a="roomLeave">'+t('Raum verlassen')+'</button>';$('modal').hidden=false;return}
- let h='<h2>'+t('Team-Raum')+'</h2><div class="mute">'+t('Raum-Code')+': <b style="font-size:22px;letter-spacing:.2em;color:var(--fg)">'+esc(R.code)+'</b></div><div class="mute">'+t('Spieler {a} / {b}',{a:pl.length,b:R.cap})+'</div>';
+ let h='<h2>'+(R.pvp?t('PvP-Raum'):t('Team-Raum'))+'</h2><div class="mute">'+t('Raum-Code')+': <b style="font-size:22px;letter-spacing:.2em;color:var(--fg)">'+esc(R.code)+'</b></div><div class="mute">'+t('Spieler {a} / {b}',{a:pl.length,b:R.cap})+'</div>';
  h+=pl.map(p=>'<div class="frow"><span class="dot on"></span><b>'+esc(p.name)+'</b>'+(p.host?'<span class="mute">('+t('Host')+')</span>':'')+'</div>').join('');
  if(R.host){
   h+='<h3>'+t('Freunde einladen')+'</h3>'+(NET.fr.length?NET.fr.map(f=>{const on=NET.online.has(f.id),inr=pl.some(p=>p.id===f.id);return '<div class="frow"><span class="dot'+(on?' on':'')+'"></span><b>'+esc(f.name)+'</b><span class="grow"></span><button class="btn sm" data-a="invite" data-v="'+f.id+'"'+(!on||inr||pl.length>=R.cap?' disabled':'')+'>'+(inr?t('Im Raum'):t('Einladen'))+'</button></div>'}).join(''):'<div class="mute">'+t('Noch keine Freunde. Füge oben jemanden hinzu.')+'</div>');
@@ -1184,11 +1392,11 @@ function roomClosed(msg){
 }
 function showInvite(p){
  if(!p||!p.room||(G&&!G.over))return;
- NET.inv=p;modal('<h2>'+t('Einladung')+'</h2><div>'+t('{name} lädt dich zu einem Infinity-Spiel ein ({n} Spieler).',{name:esc(p.from),n:p.cap})+'</div><button class="btn main" data-a="invJoin">'+t('Beitreten')+'</button><button class="btn" data-a="close">'+t('Ablehnen')+'</button>');
+ NET.inv=p;modal('<h2>'+t('Einladung')+'</h2><div>'+(p.pvp?t('{name} fordert dich zu einem PvP-Duell heraus.',{name:esc(p.from)}):t('{name} lädt dich zu einem Infinity-Spiel ein ({n} Spieler).',{name:esc(p.from),n:p.cap}))+'</div><button class="btn main" data-a="invJoin">'+t('Beitreten')+'</button><button class="btn" data-a="close">'+t('Ablehnen')+'</button>');
 }
-function joinRoom(code,cap){
+function joinRoom(code,cap,pvp){
  if(!NET.user)return;code=String(code||'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(code.length!==5)return false;
- roomUI=true;netRoomOpen(code,false,cap||3);roomUpdate();return true;
+ roomUI=true;const R=netRoomOpen(code,false,cap||3);R.pvp=!!pvp;roomUpdate();return true;
 }
 function act(a,v){
  switch(a){
@@ -1206,6 +1414,7 @@ function act(a,v){
   case'tsGo':{const r=(NET.ts||[]).find(x=>x.id===v);if(r)resumeJoin(r)}break;
   case'tsDel':teamDel(v);renderLevels();break;
   case'endlessGo':beginGame('endless',endCh,selDiff);break;
+  case'pchap':endCh=+v;renderPvp();break;
   case'workshop':renderWorkshop();show('workshop');break;
   case'shopPg':renderShopPg();show('shopPg');break;
   case'inv':renderInv();show('invPg');break;
@@ -1213,7 +1422,7 @@ function act(a,v){
   case'invAdd':{const L=loadout();if(owned(v)&&!L.includes(v)&&L.length<LOADMAX){S.load=L.concat(v);save();renderInv()}break}
   case'invDel':{const L=loadout();if(L.length>1){S.load=L.filter(k=>k!==v);save();renderInv()}break}
   case'workshop2':if(G&&G.net)netLeaveRoom();$('modal').hidden=true;G=null;renderWorkshop();show('workshop');break;
-  case'up':{const c=3+2*S.up[v];if(S.dia>=c&&S.up[v]<10){S.dia-=c;S.up[v]++;save();snd('coin','sfx');renderWorkshop()}break}
+  case'up':{const c=5+4*S.up[v];if(S.dia>=c&&S.up[v]<10){S.dia-=c;S.up[v]++;save();snd('coin','sfx');renderWorkshop()}break}
   case'resume':if(S.run){const r=S.run;beginGame(r.mode,r.lvl,r.diff,r)}break;
   case'build':G.build=G.build===v?null:v;G.sel=null;shopOpen=false;dockKey='';break;
   case'cancel':G.build=null;dockKey='';break;
@@ -1239,9 +1448,12 @@ function act(a,v){
   case'frDel':netRemove(+v);break;
   case'roomCreate':{if(!NET.user)break;const code=newCode();roomUI=true;netRoomOpen(code,true,team);roomUpdate();break}
   case'roomJoin':{const c=$('joinCode')?$('joinCode').value:'';if(!joinRoom(c))if($('joinMsg'))$('joinMsg').textContent=t('Bitte einen gültigen Code eingeben')}break;
-  case'invJoin':if(NET.inv){joinRoom(NET.inv.room,NET.inv.cap);endCh=NET.inv.ch||0;selDiff=NET.inv.diff||selDiff}break;
-  case'invite':{const R=NET.room;if(R&&R.host)sendTo('u:'+v,'invite',{room:R.code,from:NET.name,cap:R.cap,ch:endCh,diff:selDiff})}break;
-  case'roomStart':{const R=NET.room;if(!R||!R.host||R.players.length<2)break;const n=Math.min(R.players.length,R.cap);R.started=true;const tid='t'+Date.now().toString(36)+Math.floor(Math.random()*1e4),pl=R.players.slice(0,n),names={};pl.forEach(p=>names[p.id]=p.name);const mem=pl.map(p=>p.id);netSend('start',{ch:endCh,diff:selDiff,team:n,tid,members:mem,names});closeModal2();beginGame('endless',endCh,selDiff,null,{role:'host',team:n});G.slot=tid;G.tm={members:mem,names}}break;
+  case'invJoin':if(NET.inv){if(NET.inv.pvp)pvpFS();joinRoom(NET.inv.room,NET.inv.cap,NET.inv.pvp);endCh=NET.inv.ch||0;selDiff=NET.inv.diff||selDiff}break;
+  case'invite':{const R=NET.room;if(R&&R.host)sendTo('u:'+v,'invite',{room:R.code,from:NET.name,cap:R.cap,ch:endCh,diff:selDiff,pvp:!!R.pvp})}break;
+  case'pvp':renderPvp();show('pvpPg');break;
+  case'pvpCreate':{if(!NET.user)break;pvpFS();const code=newCode();roomUI=true;const R=netRoomOpen(code,true,2);R.pvp=true;roomUpdate();break}
+  case'pvpJoin':{const c=$('pvpCode')?$('pvpCode').value:'';pvpFS();if(!joinRoom(c,2,true)){pvpFS();if($('pvpMsg'))$('pvpMsg').textContent=t('Bitte einen gültigen Code eingeben')}}break;
+  case'roomStart':{const R=NET.room;if(!R||!R.host||R.players.length<2)break;if(R.pvp){if(R.players.length!==2)break;pvpFS();R.started=true;netSend('start',{pvp:true,ch:endCh,diff:selDiff});closeModal2();beginGame('endless',endCh,selDiff,null,{role:'pvp',team:1,pvp:true});pvpInit(R);break}const n=Math.min(R.players.length,R.cap);R.started=true;const tid='t'+Date.now().toString(36)+Math.floor(Math.random()*1e4),pl=R.players.slice(0,n),names={};pl.forEach(p=>names[p.id]=p.name);const mem=pl.map(p=>p.id);netSend('start',{ch:endCh,diff:selDiff,team:n,tid,members:mem,names});closeModal2();beginGame('endless',endCh,selDiff,null,{role:'host',team:n});G.slot=tid;G.tm={members:mem,names};beaconOpen()}break;
   case'roomLeave':netLeaveRoom();closeModal2();break;
  }
 }
@@ -1266,13 +1478,13 @@ document.addEventListener('keydown',e=>{
  if(e.key==='Enter'){const id=e.target&&e.target.id;if(id==='aName'||id==='aPass')doAuth();else if(id==='fName')doAddFriend();else if(id==='joinCode')act('roomJoin')}
  if(e.key==='Escape'&&G&&$('modal').hidden){G.build=null;G.sel=null;shopOpen=false;dockKey=''}
 });
-$('bStart').onclick=()=>act('start');$('bWork').onclick=()=>act('workshop');$('bFriends').onclick=()=>act('friends');$('bShopPg').onclick=()=>act('shopPg');$('bInv').onclick=()=>act('inv');$('bEndless').onclick=()=>act('endless');$('bInfo').onclick=()=>act('info');$('bResume').onclick=()=>act('resume');
+$('bStart').onclick=()=>act('start');$('bWork').onclick=()=>act('workshop');$('bFriends').onclick=()=>act('friends');$('bShopPg').onclick=()=>act('shopPg');$('bPvp').onclick=()=>act('pvp');$('bInv').onclick=()=>act('inv');$('bEndless').onclick=()=>act('endless');$('bInfo').onclick=()=>act('info');$('bResume').onclick=()=>act('resume');
 $('bAcc').onclick=()=>{audioInit();if(NET.user){openSettings()}else openAuth('in')};
 $('lobbySet').onclick=()=>{audioInit();openSettings()};$('bSet').onclick=()=>openSettings();
 $('bWave').onclick=()=>{audioInit();if(G)doWave()};
 $('bSpeed').onclick=()=>{if(G&&!isGuest())G.speed=G.speed%3+1};
 /* Eingabe auf der Karte */
-function tileAt(e){const r=cv.getBoundingClientRect(),u=(e.clientX-r.left)/r.width,v=(e.clientY-r.top)/r.height,x=PORT?v*W:u*W,y=PORT?(1-u)*H:v*H;return[Math.floor(x/T),Math.floor(y/T)]}
+function tileAt(e){const r=cv.getBoundingClientRect(),u=(e.clientX-r.left)/r.width,v=(e.clientY-r.top)/r.height;if(G&&G.pvp&&u*PW>W)return[-1,-1];const x=PORT?v*W:(G&&G.pvp?u*PW:u*W),y=PORT?(1-u)*H:v*H;return[Math.floor(x/T),Math.floor(y/T)]}
 cv.addEventListener('pointermove',e=>{if(G)G.hover=tileAt(e)});
 cv.addEventListener('pointerdown',e=>{
  audioInit();if(!G||G.paused||G.over)return;const[tx,ty]=tileAt(e);G.hover=[tx,ty];
@@ -1295,6 +1507,10 @@ function loop(ts){
  if(G&&!$('game').hidden){
   if(G.net&&G.net.role==='guest'){if(!G.over)guestStep(dt)}
   else if(!G.paused&&!G.over){for(let i=0;i<G.speed;i++)step(dt)}
+  if(G.pvp&&O&&!G.over){const g0=G;G=O;guestStep(dt);G=g0;
+   snapAcc+=dt;if(snapAcc>=.1){snapAcc=0;netSend('snap',buildSnap())}
+   if(performance.now()-oppLast>12000)endGame(true,'Dein Gegner hat das Spiel verlassen',true);
+   const R=NET.room;if(R&&R.started&&R.players.length<2){G.oppGone+=dt;if(G.oppGone>6)endGame(true,'Dein Gegner hat das Spiel verlassen',true)}else G.oppGone=0}
   if(G.net&&G.net.role==='host'&&!G.over){snapAcc+=dt;if(snapAcc>=.1){snapAcc=0;netSend('snap',buildSnap())}}
   if(!G.over&&(!G.net||G.net.role==='host')&&!G.paused){asv+=dt;if(asv>=(G.net?8:5)){asv=0;saveRun()}}
   render();hud();dock();setMusic(G.epic&&!G.over?'epic':'calm');
